@@ -20,10 +20,15 @@ const TX = {
   wait: ['Solicitud enviada', 'Request sent'], wait2: ['Estamos revisando la lista. Tu código sale en esta página en cuanto te aprobemos.', 'We are going through the list. Your code shows up on this page as soon as you are approved.'],
   no: ['Esta vez no hay sitio en la lista', 'No room on the list this time'], no2: ['Todavía puedes comprar entrada.', 'You can still buy a ticket.'],
   erep: ['Ese contacto ya está apuntado. Si has perdido tu código, escríbenos y te lo mandamos.', 'That contact is already signed up. If you lost your code, message us and we will send it.'], badlink: ['Ese enlace ya no vale', 'That link no longer works'],
+  get: ['Descargar la app', 'Get the app'], org: ['Soy el organizador', 'I am the organiser'], off: ['Sin internet. Ves lo último que se guardó.', 'You are offline. Showing the last saved version.'],
+  app1: ['Tus fiestas y tu código, siempre en el móvil', 'Your parties and your code, always on your phone'], app2: ['Se abre aunque no haya internet, para enseñar tu código en la puerta.', 'It opens without internet, so you can always show your code at the door.'],
+  apk: ['Descargar para Android', 'Download for Android'], apk2: ['Abre el archivo descargado y acepta instalarlo. Android lo pregunta porque no viene de Google Play.', 'Open the downloaded file and accept the install. Android asks because it does not come from Google Play.'],
+  ios: ['En iPhone', 'On iPhone'], ios2: ['Abre esta página en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Después pide sitio desde la app, para que tu código se quede ahí.', 'Open this page in Safari, tap Share, then “Add to Home Screen”. Then request your spot from the app, so your code stays there.'],
   load: ['No se han podido cargar las fiestas', 'Could not load the parties'], retry: ['Probar otra vez', 'Try again'], nf: ['Esta fiesta no existe', 'This party does not exist'], back: ['Ver todas las fiestas', 'See all parties'],
   use: ['Tu contacto solo se usa para la lista de esta fiesta.', 'Your contact is only used for this guest list.'], less: ['Menos', 'Fewer'], more: ['Más', 'More']
 };
 const t = k => TX[k][ES ? 0 : 1];
+const APP = window.Android || null, INST = !!APP || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const $ = (s, r = document) => r.querySelector(s), view = $('#view');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -48,6 +53,8 @@ const now = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam
 const D = (s, o) => new Intl.DateTimeFormat(L, Object.assign({ timeZone: 'UTC' }, o)).format(new Date(s.slice(0, 10) + 'T12:00Z'));
 const plus = (s, n) => new Date(Date.parse(s.slice(0, 10) + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10);
 const dayName = s => { const h = now().slice(0, 10), d = s.slice(0, 10); return d === h ? t('today') : d === plus(h, 1) ? t('tomorrow') : D(s, { day: 'numeric', month: 'short' }); };
+/* hora de Amsterdam a milisegundos */
+const stamp = s => { const g = Date.parse(s + ':00Z'), z = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', dateStyle: 'short', timeStyle: 'short' }).format(g).replace(' ', 'T'); return g - (Date.parse(z + ':00Z') - g); };
 window.DD = s => D(s, { day: 'numeric', month: 'short' });
 const hours = e => e.start.slice(11) + ' – ' + e.end.slice(11);
 const alive = e => e.end > now();
@@ -65,17 +72,55 @@ function tint(e) { document.body.classList.toggle('tinted', !!e); if (e) documen
 function title(s) { document.title = [s, MARCA].filter(Boolean).join(' · ') || t('events'); }
 
 /* ---- rutas ---- */
-function go(u, rep) { history[rep ? 'replaceState' : 'pushState'](null, '', u); route(); window.scrollTo(0, 0); view.focus({ preventScroll: true }); }
+function go(u, rep) { history[rep ? 'replaceState' : 'pushState'](rep ? history.state : 'in', '', u); route(); window.scrollTo(0, 0); view.focus({ preventScroll: true }); }
 document.addEventListener('click', ev => { const a = ev.target.closest('a[data-go]'); if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault(); go(a.getAttribute('href')); });
 addEventListener('popstate', () => route());
 function route() {
   const q = new URLSearchParams(location.search), id = ++run; view.className = ''; tint(null); $('#newBtn').hidden = $('#okBtn').hidden = !KEY; $('#okBtn').removeAttribute('aria-current');
   document.querySelectorAll('dialog').forEach(d => d.remove());
+  foot(); if (q.get('p') === 'app' && !INST) return getApp();
+  if (q.get('p') === 'entrar') return enter(id);
   if (q.get('p') === 'lista' && KEY) return approvals(id);
   if (q.get('m') && KEY) return q.get('m') === 'new' ? edit(null) : manage(q.get('m'), id);
   if (q.get('e')) return party(q.get('e'), id);
   home(id);
 }
+/* pie: bajar la app y entrar o salir de la zona del organizador */
+function foot() {
+  $('#foot').innerHTML = (INST ? '' : `<a data-go href="?p=app">${t('get')}</a>`) + (KEY ? '<button>Salir de mi zona</button>' : `<a data-go href="?p=entrar">${t('org')}</a>`);
+  const b = $('#foot button'); if (b) b.onclick = () => ask('¿Salir de tu zona?', 'En este móvil dejas de ver la lista y de aprobar. Para volver a entrar necesitas el código del panel.', 'Salir', async () => { mem.set('ev_key', KEY = null); MIAS = null; setTimeout(() => go('./', true)); }, 'btn');
+}
+function getApp() {
+  title(t('get')); view.innerHTML = `<div class="getapp"><img src="icon-192.png" alt="" width="96" height="96"><h1>${t('app1')}</h1><p>${t('app2')}</p><a class="btn" href="app/eventos.apk" download>${t('apk')}</a><p class="hint">${t('apk2')}</p><h2 class="sec">${t('ios')}</h2><p>${t('ios2')}</p></div>`;
+}
+/* el organizador entra leyendo el codigo «Conectar la app» de su panel */
+async function enter(id) {
+  title('Organizador'); if (KEY) return go('?p=lista', true);
+  view.innerHTML = `<div class="getapp"><h1>Entrar como organizador</h1><p>En otra pantalla, abre tu panel, pulsa «Conectar la app» y apunta al código.</p><div class="cam"><video muted playsinline></video></div><p class="err" role="alert" hidden></p><button class="btn">Abrir la cámara</button></div>`;
+  const v = $('video', view), b = $('.btn', view), err = $('.err', view), bad = m => { err.textContent = m; err.hidden = false; b.hidden = false; b.disabled = false; };
+  b.onclick = async () => {
+    b.disabled = true; err.hidden = true; let st;
+    const stop = () => st && st.getTracks().forEach(x => x.stop());
+    try {
+      if (!window.jsQR) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'jsQR.js'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+      st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 } } });
+    } catch (e) { return bad(e && e.name === 'NotAllowedError' ? 'No hay permiso para la cámara. Actívalo en los ajustes del móvil y prueba otra vez.' : 'No se ha podido abrir la cámara. Prueba otra vez.'); }
+    if (id !== run) return stop(); v.srcObject = st; v.play().catch(() => {}); b.hidden = true; $('.cam').classList.add('on');
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    (function look() {
+      if (id !== run) return stop(); if (document.hidden || !v.videoWidth) return setTimeout(look, 300);
+      const k = Math.min(1, 800 / v.videoWidth); c.width = v.videoWidth * k; c.height = v.videoHeight * k; x.drawImage(v, 0, 0, c.width, c.height);
+      const q = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }), m = q && /^DRAPP-([0-9a-f]{32})$/i.exec(q.data);
+      if (q && q.data && !m) { err.textContent = 'Ese código no es el del panel. Pulsa «Conectar la app» en tu panel.'; err.hidden = false; }
+      if (!m) return setTimeout(look, 140);
+      stop(); $('.cam').classList.remove('on'); err.hidden = true;
+      api({ app: m[1], do: 'events' }).then(r => { if (id !== run) return; if (!r.ok) return bad('Ese código ya no vale. Recarga el panel y prueba otra vez.'); mem.set('ev_key', KEY = m[1]); go('?p=lista', true); toast('Conectado'); }).catch(() => id === run && bad('Sin conexión. Prueba otra vez.'));
+    })();
+  };
+}
+/* boton atras de Android: cierra lo abierto, vuelve, o sale de la app */
+window.goBack = () => { const d = $('dialog'); if (d) { d.close(); return true; } if (!location.search) return false; history.state === 'in' ? history.back() : go('./', true); return true; };
+
 async function load(force) {
   if (EVS && !force) return EVS;
   const r = await api({ pub: 'events' }); if (!r.ok) throw Error(r.error);
@@ -137,10 +182,12 @@ function drawParty(e) {
   $('#cal').onclick = () => ics(e); $('#share').onclick = () => share(e);
 }
 const link = e => location.origin + location.pathname + '?e=' + e.slug;
-async function share(e) { const u = link(e); if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: e.title, url: u }); } catch {} return; } copy(u); }
-async function copy(u) { try { await navigator.clipboard.writeText(u); toast(t('copied')); } catch { prompt('', u); } }
-function save(name, type, body) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+async function share(e) { const u = link(e); if (APP) return APP.share(e.title + '\n' + u); if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: e.title, url: u }); } catch {} return; } copy(u); }
+async function copy(u) { if (APP) { APP.copy(u); return toast(t('copied')); } try { await navigator.clipboard.writeText(u); toast(t('copied')); } catch { prompt('', u); } }
+function save(name, type, body) {
+  if (APP) return APP.save(name, type, body); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function ics(e) {
+  if (APP) return APP.calendar(e.title, stamp(e.start), stamp(e.end), e.place + ', ' + e.address);
   const f = s => s.replace(/[-:]/g, '') + '00', x = s => String(s).replace(/[\;,]/g, '\\$&').replace(/\n/g, '\\n');
   save(e.slug + '.ics', 'text/calendar', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//eventos//ES', 'BEGIN:VTIMEZONE', 'TZID:Europe/Amsterdam', 'BEGIN:STANDARD', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'END:DAYLIGHT', 'END:VTIMEZONE', 'BEGIN:VEVENT', 'UID:' + e.slug + '@eventos', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART;TZID=Europe/Amsterdam:' + f(e.start), 'DTEND;TZID=Europe/Amsterdam:' + f(e.end), 'SUMMARY:' + x(e.title), 'LOCATION:' + x(e.place + ', ' + e.address), 'URL:' + link(e), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
 }
@@ -227,7 +274,7 @@ async function approvals(id) {
   const qrBox = g => {
     const u = location.origin + location.pathname + '#t=' + g.code, msg = `¡Hola ${g.name.split(' ')[0]}! Estás en la lista de ${name(g.event)}, ${ppl(g.people)}. Este es tu QR para la puerta / Here is your QR for the door: ${u}`, c = g.contact.trim(), num = /^(\+|00|0)[\d\s().-]{7,}$/.test(c) ? c.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '31') : '', ig = /^@?[a-z0-9._]{2,30}$/i.test(c) && /[a-z]/i.test(c) ? c.replace('@', '') : '';
     const d = dlg(`<h2>${esc(g.name)}, ${ppl(g.people)}</h2><img src="${qr('DR-' + g.code)}" alt="QR de ${esc(g.name)}" style="width:210px;margin:0 auto 14px;border-radius:12px"><p style="color:var(--soft);margin-bottom:16px">${num ? 'Se abre WhatsApp con el mensaje escrito. Solo tienes que enviarlo.' : ig ? 'Se copia el mensaje y se abre su chat de Instagram. Pégalo y envíalo.' : 'Copia el mensaje y mándaselo.'}</p><div class="row"><button class="btn ghost" data-x>Cerrar</button>${num || ig ? `<a class="btn" target="_blank" rel="noopener" href="${num ? 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg) : 'https://ig.me/m/' + encodeURIComponent(ig)}">${num ? 'WhatsApp' : 'Instagram'}</a>` : ''}</div><div class="links"><button id="cm">Copiar mensaje</button></div>`);
-    const cp = async () => { try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado'); } catch { prompt('', msg); } };
+    const cp = async () => { if (APP) { APP.copy(msg); return toast('Mensaje copiado'); } try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado'); } catch { prompt('', msg); } };
     $('#cm', d).onclick = cp; if (ig && !num) $('a.btn', d).addEventListener('click', cp);
   };
   try { D = await get(); } catch { if (id === run) KEY ? fail('No se ha podido cargar', route) : route(); return; }
@@ -328,5 +375,7 @@ function edit(e) {
 }
 
 document.documentElement.lang = ES ? 'es' : 'en'; document.querySelectorAll('[data-t]').forEach(n => n.textContent = t(n.dataset.t));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+addEventListener('offline', () => toast(t('off')));
 const clock = () => $('#clock').textContent = now().slice(11) + ' Amsterdam'; clock(); setInterval(clock, 20000);
 if (tk) { history.replaceState(null, '', location.pathname); $('#newBtn').hidden = $('#okBtn').hidden = !KEY; personal(tk[1]); } else route();
