@@ -2,7 +2,7 @@
 /* Pagina de eventos. El nombre de la marca se cambia solo aqui. */
 const MARCA = '';                       // vacio hasta que tenga nombre
 const API = 'https://script.google.com/macros/s/AKfycbxdINsl_jki9W-S4Poqc4QwKYZePbRM4VitIfh5ojUYjz_Jb1cX12OHZ9Lg0VIiARRqLQ/exec';
-const VAN_MIN = 30;                     // el publico solo ve cuanta gente va a partir de aqui
+const VAN_MIN = Infinity;               // el publico no ve cuanta gente va; un numero (30) lo ensena a partir de ahi
 
 const ES = (new URLSearchParams(location.search).get('lang') || navigator.language || 'es').slice(0, 2) === 'es', L = ES ? 'es-ES' : 'en-GB';
 const TX = {
