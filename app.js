@@ -16,6 +16,10 @@ const TX = {
   tickets: ['Comprar entrada', 'Buy ticket'], about: ['Sobre la fiesta', 'About the party'], djs: ['DJs', 'DJs'], where: ['Ver en el mapa', 'See on map'], cal: ['Añadir al calendario', 'Add to calendar'], share: ['Compartir', 'Share'], copied: ['Enlace copiado', 'Link copied'],
   efull: ['La lista está completa. Todavía puedes comprar entrada.', 'The list is full. You can still buy a ticket.'], efull2: ['No queda sitio para tantas personas.', 'There is no room for that many people.'], eclosed: ['La lista de esta fiesta está cerrada.', 'The list for this party is closed.'], over: ['Esta fiesta ya ha pasado.', 'This party is over.'],
   edata: ['Revisa el nombre y el contacto.', 'Check your name and contact.'], enet: ['No se ha podido guardar. Mira tu internet y prueba otra vez.', 'Could not save. Check your connection and try again.'],
+  ask: ['Pide tu sitio. Cuando te lo aprobemos, tu código para la puerta sale aquí.', 'Request your spot. Once we approve it, your door code shows up here.'], asend: ['Pedir sitio', 'Request a spot'],
+  wait: ['Solicitud enviada', 'Request sent'], wait2: ['Estamos revisando la lista. Tu código sale en esta página en cuanto te aprobemos.', 'We are going through the list. Your code shows up on this page as soon as you are approved.'],
+  no: ['Esta vez no hay sitio en la lista', 'No room on the list this time'], no2: ['Todavía puedes comprar entrada.', 'You can still buy a ticket.'],
+  erep: ['Ese contacto ya está apuntado. Si has perdido tu código, escríbenos y te lo mandamos.', 'That contact is already signed up. If you lost your code, message us and we will send it.'], badlink: ['Ese enlace ya no vale', 'That link no longer works'],
   load: ['No se han podido cargar las fiestas', 'Could not load the parties'], retry: ['Probar otra vez', 'Try again'], nf: ['Esta fiesta no existe', 'This party does not exist'], back: ['Ver todas las fiestas', 'See all parties'],
   use: ['Tu contacto solo se usa para la lista de esta fiesta.', 'Your contact is only used for this guest list.'], less: ['Menos', 'Fewer'], more: ['Más', 'More']
 };
@@ -28,6 +32,7 @@ const I = { pin: svg('<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.800 7 11 7 1
 
 /* la llave del dueno llega una vez en el enlace del panel y se quita de la barra */
 const hk = /^#k=([0-9a-f]{32})$/i.exec(location.hash);
+const tk = /^#t=([0-9A-F]{16})$/.exec(location.hash);      // enlace personal de un invitado
 if (hk) { mem.set('ev_key', hk[1]); history.replaceState(null, '', location.pathname + location.search); }
 let KEY = mem.get('ev_key'), EVS = null, MIAS = null, run = 0;
 
@@ -36,13 +41,14 @@ async function api(o) {
   try { const r = await fetch(API, { method: 'POST', body: JSON.stringify(o), signal: c.signal }); return await r.json(); } finally { clearTimeout(h); }
 }
 const mine = o => api(Object.assign({ app: KEY }, o));
-function toast(m) { const e = $('#toast'); e.textContent = m; e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => e.hidden = true, 3200); }
+function toast(m, b, fn) { const e = $('#toast'); e.textContent = m; if (b) { const k = document.createElement('button'); k.textContent = b; k.onclick = () => { e.hidden = true; fn(); }; e.append(k); } e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => e.hidden = true, b ? 7000 : 3200); }
 
 /* horas: siempre las de Amsterdam, este donde este el movil */
 const now = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', dateStyle: 'short', timeStyle: 'short' }).format(new Date()).replace(' ', 'T');
 const D = (s, o) => new Intl.DateTimeFormat(L, Object.assign({ timeZone: 'UTC' }, o)).format(new Date(s.slice(0, 10) + 'T12:00Z'));
 const plus = (s, n) => new Date(Date.parse(s.slice(0, 10) + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10);
 const dayName = s => { const h = now().slice(0, 10), d = s.slice(0, 10); return d === h ? t('today') : d === plus(h, 1) ? t('tomorrow') : D(s, { day: 'numeric', month: 'short' }); };
+window.DD = s => D(s, { day: 'numeric', month: 'short' });
 const hours = e => e.start.slice(11) + ' – ' + e.end.slice(11);
 const alive = e => e.end > now();
 
@@ -63,8 +69,9 @@ function go(u, rep) { history[rep ? 'replaceState' : 'pushState'](null, '', u); 
 document.addEventListener('click', ev => { const a = ev.target.closest('a[data-go]'); if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault(); go(a.getAttribute('href')); });
 addEventListener('popstate', () => route());
 function route() {
-  const q = new URLSearchParams(location.search), id = ++run; view.className = ''; tint(null); $('#newBtn').hidden = !KEY;
+  const q = new URLSearchParams(location.search), id = ++run; view.className = ''; tint(null); $('#newBtn').hidden = $('#okBtn').hidden = !KEY; $('#okBtn').removeAttribute('aria-current');
   document.querySelectorAll('dialog').forEach(d => d.remove());
+  if (q.get('p') === 'lista' && KEY) return approvals(id);
   if (q.get('m') && KEY) return q.get('m') === 'new' ? edit(null) : manage(q.get('m'), id);
   if (q.get('e')) return party(q.get('e'), id);
   home(id);
@@ -74,7 +81,8 @@ async function load(force) {
   const r = await api({ pub: 'events' }); if (!r.ok) throw Error(r.error);
   mem.set('ev_c', EVS = r.events); return EVS;
 }
-async function loadMine() { const r = await mine({ do: 'events' }); if (!r.ok) { if (r.error === 'llave') { mem.set('ev_key', KEY = null); } throw Error(r.error); } MIAS = r; return r; }
+async function loadMine() { const r = await mine({ do: 'events' }); if (!r.ok) { if (r.error === 'llave') { mem.set('ev_key', KEY = null); } throw Error(r.error); } MIAS = r; badge(r.events.reduce((a, e) => a + (e.wait || 0), 0)); return r; }
+function badge(n) { const b = $('#okBtn i'); b.textContent = n; b.hidden = !n; }
 function fail(msg, again) { view.innerHTML = `<div class="empty"><b>${esc(msg)}</b><button class="btn ghost" style="margin-top:14px">${t('retry')}</button></div>`; $('button', view).onclick = again; }
 
 /* ---- lista de fiestas ---- */
@@ -88,7 +96,9 @@ async function home(id) {
 }
 function chips(e) {
   const c = []; if (KEY && e.state === 'oculta') c.push('<span class="chip warn">Oculta</span>');
-  if ((mem.get('ev_t') || {})[e.slug]) c.push(`<span class="chip on">${t('in')}</span>`);
+  const mi = (mem.get('ev_t') || {})[e.slug];
+  if (KEY && e.wait) c.push(`<span class="chip warn">${e.wait} por aprobar</span>`);
+  if (mi && !mi.state) c.push(`<span class="chip on">${t('in')}</span>`); else if (mi && mi.state === 'espera') c.push(`<span class="chip warn">${t('wait')}</span>`);
   else if (alive(e) && e.state !== 'oculta') c.push(e.state === 'cerrada' ? `<span class="chip off">${t('closed')}</span>` : e.full ? `<span class="chip off">${t('full')}</span>` : `<span class="chip">${t('open')}</span>`);
   if (KEY || e.going >= VAN_MIN) c.push(`<span class="chip">${e.going}${KEY && e.cap ? ' de ' + esc(e.cap) : ''} ${t('going')}</span>`);
   return c.join('');
@@ -123,7 +133,7 @@ function drawParty(e) {
   </div><div class="box"><h3>${t('list')}</h3><div class="b" id="reg"></div></div>
   ${e.text ? `<h2 class="sec">${t('about')}</h2><div class="about">${rich(e.text)}</div>` : ''}
   <div class="links"><button id="cal">${t('cal')}</button><button id="share">${t('share')}</button></div></div></div>`;
-  paintCovers([e]); reg(e, false);
+  paintCovers([e]); reg(e, false); follow(e);
   $('#cal').onclick = () => ics(e); $('#share').onclick = () => share(e);
 }
 const link = e => location.origin + location.pathname + '?e=' + e.slug;
@@ -139,32 +149,99 @@ const ppl = n => n + ' ' + (n === 1 ? t('person') : t('persons'));
 function reg(e, again) {
   const box = $('#reg'), all = mem.get('ev_t') || {}, mi = all[e.slug], buy = /^https:\/\//.test(e.tickets) ? `<a class="btn ghost full" style="margin-top:10px" href="${esc(e.tickets)}" target="_blank" rel="noopener">${t('tickets')}</a>` : '';
   if (!alive(e)) { box.innerHTML = `<p>${t('over')}</p>`; return; }
+  if (mi && mi.state && !again) {
+    const no = mi.state === 'no';
+    box.innerHTML = `<b style="font-size:18px">${no ? t('no') : t('wait')}</b><p style="margin-top:4px">${no ? (buy ? t('no2') : '') : esc(mi.name) + ', ' + ppl(mi.people) + '. ' + t('wait2')}</p>${!no && mi.contact ? `<div class="links"><button>${t('change')}</button></div>` : ''}${buy}`;
+    const b = $('.links button', box); if (b) b.onclick = () => reg(e, true); return;
+  }
   if (mi && !again) {
-    box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div><div class="links"><button>${t('change')}</button></div>${buy}`;
-    $('.links button', box).onclick = () => reg(e, true); return;
+    box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div>${mi.contact ? `<div class="links"><button>${t('change')}</button></div>` : ''}${buy}`;
+    const b = $('.links button', box); if (b) b.onclick = () => reg(e, true); return;
   }
   if (e.state !== 'publicada') { box.innerHTML = `<p>${t('eclosed')}</p>${buy}`; return; }
   if (e.full && !mi) { box.innerHTML = `<p>${t('efull')}</p>${buy}`; return; }
-  const me = mi || mem.get('ev_me') || {}; let n = mi ? mi.people : 1;
-  box.innerHTML = `<form novalidate><p style="margin-bottom:14px">${t('intro')}</p><label class="f">${t('name')}<input class="i" name="name" autocomplete="name" maxlength="60" required value="${esc(me.name)}"></label><label class="f">${t('contact')}<input class="i" name="contact" maxlength="80" required autocapitalize="none" value="${esc(me.contact)}"></label><div class="f" style="font-size:14px;margin-bottom:14px">${t('people')}<div class="step"><button type="button" aria-label="${t('less')}">−</button><output>${n}</output><button type="button" aria-label="${t('more')}">+</button></div></div><input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn full">${t('send')}</button><p class="err" role="alert" hidden></p><p class="hint">${t('use')}</p></form>${buy}`;
+  const me = mi || mem.get('ev_me') || {}; let n = mi ? mi.people : 1; const label = e.auto === 'si' ? t('send') : t('asend');
+  box.innerHTML = `<form novalidate><p style="margin-bottom:14px">${e.auto === 'si' ? t('intro') : t('ask')}</p><label class="f">${t('name')}<input class="i" name="name" autocomplete="name" maxlength="60" required value="${esc(me.name)}"></label><label class="f">${t('contact')}<input class="i" name="contact" maxlength="80" required autocapitalize="none" value="${esc(me.contact)}"${mi ? ' readonly' : ''}></label><div class="f" style="font-size:14px;margin-bottom:14px">${t('people')}<div class="step"><button type="button" aria-label="${t('less')}">−</button><output>${n}</output><button type="button" aria-label="${t('more')}">+</button></div></div><input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn full">${label}</button><p class="err" role="alert" hidden></p><p class="hint">${t('use')}</p></form>${buy}`;
   const f = $('form', box), out = $('output', f), err = $('.err', f), [a, b] = f.querySelectorAll('.step button'), set = v => { n = Math.max(1, Math.min(20, v)); out.textContent = n; };
   a.onclick = () => set(n - 1); b.onclick = () => set(n + 1);
   f.onsubmit = async ev => {
-    ev.preventDefault(); const go = $('.btn', f), o = { event: e.key, name: f.elements.name.value.trim(), contact: f.elements.contact.value.trim(), people: n, web: f.elements.web.value };
-    const bad = m => { err.textContent = m; err.hidden = false; go.disabled = false; go.textContent = t('send'); };
+    ev.preventDefault(); const go = $('.btn', f), o = { event: e.key, name: f.elements.name.value.trim(), contact: f.elements.contact.value.trim(), people: n, web: f.elements.web.value, code: mi ? mi.code : '' };
+    const bad = m => { err.textContent = m; err.hidden = false; go.disabled = false; go.textContent = label; };
     if (!o.name || o.contact.replace(/\W/g, '').length < 3) return bad(t('edata'));
     go.disabled = true; go.textContent = t('sending'); err.hidden = true;
     try {
       const r = await api(o);
-      if (!r.ok) return bad({ completa: t('efull2'), cerrada: t('eclosed'), datos: t('edata') }[r.error] || t('enet'));
-      if (!r.code) return bad(t('enet'));
-      const s = mem.get('ev_t') || {}; s[e.slug] = { code: r.code, name: o.name, contact: o.contact, people: n }; mem.set('ev_t', s); mem.set('ev_me', { name: o.name, contact: o.contact });
-      if ($('#reg') === box) { reg(e, false); box.scrollIntoView({ block: 'nearest' }); }
+      if (!r.ok) return bad({ completa: t('efull2'), cerrada: t('eclosed'), datos: t('edata'), repetido: t('erep') }[r.error] || t('enet'));
+      if (!r.code && !r.ref) return bad(t('enet'));
+      const s = mem.get('ev_t') || {}; s[e.slug] = { code: r.code || r.ref, name: o.name, contact: o.contact, people: n, state: r.pending ? 'espera' : '' }; mem.set('ev_t', s); mem.set('ev_me', { name: o.name, contact: o.contact });
+      if ($('#reg') === box) { reg(e, false); box.scrollIntoView({ block: 'nearest' }); follow(e); }
     } catch { bad(t('enet')); }
   };
 }
 
+/* mira si ya lo han aprobado: al abrir, y cada medio minuto mientras espera */
+async function follow(e) {
+  const mi = (mem.get('ev_t') || {})[e.slug], id = run; if (!mi || !alive(e)) return;
+  clearTimeout(follow.h);
+  try {
+    const r = await api({ pub: 'ticket', code: mi.code }), s = mem.get('ev_t') || {}, x = s[e.slug]; if (!x || x.code !== mi.code) return;
+    const was = JSON.stringify(x);
+    if (r.ok) Object.assign(x, { name: r.name, people: r.people, state: r.state === 'si' ? '' : r.state }); else if (r.error === 'no esta') delete s[e.slug]; else return;
+    if (JSON.stringify(s[e.slug]) !== was) { mem.set('ev_t', s); if (id === run && !$('#reg form')) reg(e, false); }
+  } catch {}
+  if (id === run && ((mem.get('ev_t') || {})[e.slug] || {}).state === 'espera') follow.h = setTimeout(function again() { document.hidden ? follow.h = setTimeout(again, 5000) : id === run && follow(e); }, 30000);
+}
+async function personal(code) {
+  view.innerHTML = '<div class="skel" style="height:420px"></div>';
+  try {
+    const r = await api({ pub: 'ticket', code });
+    if (!r.ok) { view.innerHTML = `<div class="empty"><b>${t('badlink')}</b><a class="btn ghost" data-go href="./" style="margin-top:14px">${t('back')}</a></div>`; return; }
+    const s = mem.get('ev_t') || {}, old = s[r.slug] || {}; s[r.slug] = { code, name: r.name, people: r.people, contact: old.code === code ? old.contact : '', state: r.state === 'si' ? '' : r.state }; mem.set('ev_t', s);
+    go('?e=' + r.slug, true);
+  } catch { fail(t('load'), () => personal(code)); }
+}
+
 /* ---- zona del dueno ---- */
+/* aprobar la lista */
+let AP = { tab: 'espera', ev: '', find: '' };
+async function approvals(id) {
+  title('Aprobar lista'); $('.nav nav a').removeAttribute('aria-current'); $('#okBtn').setAttribute('aria-current', 'page');
+  view.innerHTML = '<div class="head"><h1>Aprobar lista</h1></div><div class="skel"></div>'; let D, busy = 0, timer;
+  const flat = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), name = k => (D.events.find(e => e.key === k) || {}).title || k;
+  const get = async () => { const r = await mine({ do: 'requests' }); if (!r.ok) { if (r.error === 'llave') mem.set('ev_key', KEY = null); throw Error(r.error); } return r; };
+  const pick = st => D.guests.filter(g => g.state === st && (!AP.ev || g.event === AP.ev) && flat(g.name + ' ' + g.contact).includes(flat(AP.find)));
+  const when = s => !s ? '' : (s.slice(0, 10) === now().slice(0, 10) ? t('today').toLowerCase() : D_(s)) + ' a las ' + s.slice(11), D_ = s => 'el ' + window.DD(s);
+  const draw = () => {
+    badge(D.guests.filter(g => g.state === 'espera').length);
+    view.querySelectorAll('.seg button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.k === AP.tab); $('span', b).textContent = pick(b.dataset.k).length; });
+    const l = pick(AP.tab).sort((a, b) => AP.tab === 'espera' ? (a.at < b.at ? -1 : 1) : a.name.localeCompare(b.name, 'es')), many = l.reduce((a, g) => a + g.people, 0);
+    $('#sum').innerHTML = l.length ? `<span>${l.length === 1 ? '1 nombre' : l.length + ' nombres'}, ${ppl(many)}</span>${AP.tab === 'espera' && l.length > 1 ? `<button class="pill" id="allok" style="border:0">Aprobar los ${l.length}</button>` : ''}` : '';
+    $('#al').innerHTML = l.length ? `<ul class="reqs">${l.map(g => `<li data-c="${esc(g.code)}"><div class="who"><b>${esc(g.name)}</b><span>${esc(g.contact || 'Sin contacto')}</span><span>${AP.ev ? '' : esc(name(g.event)) + '. '}${AP.tab === 'espera' ? esc('Pidió ' + when(g.at)) : g.in ? 'Ya ha entrado' : ''}</span></div><span class="n">${g.people}<small>${g.people === 1 ? t('person') : t('persons')}</small></span><div class="acts">${AP.tab === 'espera' ? '<button class="btn" data-a="Aprobado">Aprobar</button><button class="btn ghost" data-a="Rechazado">Rechazar</button>' : AP.tab === 'si' ? '<button class="btn ghost" data-a="qr">QR</button><button class="btn ghost" data-a="Rechazado">Quitar</button>' : '<button class="btn ghost" data-a="Aprobado">Aprobar</button>'}</div></li>`).join('')}</ul>` : `<div class="empty"><b>${AP.find ? 'Nadie con ese nombre' : { espera: 'No queda nadie por aprobar', si: 'Todavía no hay nadie aprobado', no: 'No has rechazado a nadie' }[AP.tab]}</b>${AP.tab === 'espera' && !AP.find ? 'Cuando alguien pida sitio, sale aquí.' : ''}</div>`;
+    const a = $('#allok'); if (a) a.onclick = () => { const c = pick('espera'); ask(`¿Aprobar a los ${c.length}?`, `Son ${ppl(c.reduce((x, g) => x + g.people, 0))}${AP.ev ? ' para ' + name(AP.ev) : ''}. Su QR empieza a valer en la puerta.`, 'Aprobar', async () => { const r = await mine({ do: 'approve', codes: c.map(g => g.code), state: 'Aprobado' }); if (!r.ok) throw 0; c.forEach(g => g.state = 'si'); MIAS = null; draw(); toast('Aprobados'); }, 'btn'); };
+  };
+  const set = async (g, state) => {
+    const was = g.state, st = { Aprobado: 'si', Rechazado: 'no' }[state]; g.state = st; draw(); busy++;
+    try { const r = await mine({ do: 'approve', codes: [g.code], state }); if (!r.ok) throw 0; MIAS = null; if (id === run && st === 'si') toast(g.name + ': aprobado', 'Mandar QR', () => qrBox(g)); else if (id === run) toast(g.name + (was === 'si' ? ': quitado' : ': rechazado')); }
+    catch { g.state = was; if (id === run) { draw(); toast('No se ha guardado. Prueba otra vez.'); } } finally { busy--; }
+  };
+  const qrBox = g => {
+    const u = location.origin + location.pathname + '#t=' + g.code, msg = `¡Hola ${g.name.split(' ')[0]}! Estás en la lista de ${name(g.event)}, ${ppl(g.people)}. Este es tu QR para la puerta / Here is your QR for the door: ${u}`, c = g.contact.trim(), num = /^(\+|00|0)[\d\s().-]{7,}$/.test(c) ? c.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '31') : '', ig = /^@?[a-z0-9._]{2,30}$/i.test(c) && /[a-z]/i.test(c) ? c.replace('@', '') : '';
+    const d = dlg(`<h2>${esc(g.name)}, ${ppl(g.people)}</h2><img src="${qr('DR-' + g.code)}" alt="QR de ${esc(g.name)}" style="width:210px;margin:0 auto 14px;border-radius:12px"><p style="color:var(--soft);margin-bottom:16px">${num ? 'Se abre WhatsApp con el mensaje escrito. Solo tienes que enviarlo.' : ig ? 'Se copia el mensaje y se abre su chat de Instagram. Pégalo y envíalo.' : 'Copia el mensaje y mándaselo.'}</p><div class="row"><button class="btn ghost" data-x>Cerrar</button>${num || ig ? `<a class="btn" target="_blank" rel="noopener" href="${num ? 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg) : 'https://ig.me/m/' + encodeURIComponent(ig)}">${num ? 'WhatsApp' : 'Instagram'}</a>` : ''}</div><div class="links"><button id="cm">Copiar mensaje</button></div>`);
+    const cp = async () => { try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado'); } catch { prompt('', msg); } };
+    $('#cm', d).onclick = cp; if (ig && !num) $('a.btn', d).addEventListener('click', cp);
+  };
+  try { D = await get(); } catch { if (id === run) KEY ? fail('No se ha podido cargar', route) : route(); return; }
+  if (id !== run) return; if (AP.ev && !D.events.some(e => e.key === AP.ev)) AP.ev = '';
+  view.innerHTML = `<div class="head"><h1>Aprobar lista</h1><select class="i" id="evs" aria-label="Fiesta" style="width:auto;max-width:100%;margin:0"><option value="">Todas las fiestas</option>${D.events.sort((a, b) => a.start < b.start ? -1 : 1).map(e => `<option value="${esc(e.key)}"${e.key === AP.ev ? ' selected' : ''}>${esc(window.DD(e.start) + ', ' + e.title)}</option>`).join('')}</select></div>
+  <div class="tools"><div class="seg">${[['espera', 'Por aprobar'], ['si', 'Aprobados'], ['no', 'Rechazados']].map(([k, v]) => `<button data-k="${k}">${v} <span></span></button>`).join('')}</div><input class="i" type="search" placeholder="Buscar nombre" aria-label="Buscar nombre" value="${esc(AP.find)}"></div><div id="sum"></div><div id="al"></div>`;
+  draw();
+  $('#evs').onchange = ev => { AP.ev = ev.target.value; draw(); }; $('input[type=search]', view).oninput = ev => { AP.find = ev.target.value; draw(); };
+  view.querySelectorAll('.seg button').forEach(b => b.onclick = () => { AP.tab = b.dataset.k; draw(); });
+  $('#al').onclick = ev => { const b = ev.target.closest('button'), g = b && D.guests.find(x => x.code === b.closest('li').dataset.c); if (!g) return; b.dataset.a === 'qr' ? qrBox(g) : set(g, b.dataset.a); };
+  const loop = async () => { if (id !== run) return clearInterval(timer); if (document.hidden || busy || $('dialog')) return; try { const n = await get(); if (id === run && !busy && !$('dialog')) { D.guests = n.guests; draw(); } } catch {} };
+  timer = setInterval(loop, 25000);
+}
+
 async function manage(slug, id) {
   $('.nav nav a').removeAttribute('aria-current'); view.innerHTML = '<div class="skel"></div>';
   let e, g, find = '', only = 'all';
@@ -177,7 +254,7 @@ async function manage(slug, id) {
   title(e.title);
   view.innerHTML = `<div class="head"><div><h1>${esc(e.title)}</h1><div class="meta" style="margin-top:6px"><span>${esc(D(e.start, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(hours(e))}. ${esc(e.place)}</span></div></div></div>
   ${e.state === 'oculta' ? '<div class="ownerbar"><span>Está oculta: solo la ves tú.</span></div>' : e.state === 'cerrada' ? '<div class="ownerbar"><span>La lista está cerrada: se ve, pero nadie se puede apuntar.</span></div>' : ''}
-  <div class="stats" id="st"></div>
+  ${e.wait ? `<div class="ownerbar"><span>${e.wait === 1 ? '1 persona espera' : e.wait + ' personas esperan'} tu aprobación</span><a class="pill" data-go href="?p=lista">Aprobar</a></div>` : ''}<div class="stats" id="st"></div>
   <div class="row" style="margin-bottom:26px"><button class="btn" id="add">Apuntar</button><button class="btn ghost" id="cp">Copiar enlace</button><button class="btn ghost" id="ed">Editar fiesta</button>${e.state === 'oculta' ? '' : `<a class="btn ghost" data-go href="?e=${esc(e.slug)}">Ver página</a>`}</div>
   <h2 class="sec">Invitados</h2><div class="tools"><input class="i" type="search" placeholder="Buscar nombre" aria-label="Buscar nombre"><div class="seg" style="align-self:center">${[['all', 'Todos'], ['out', 'Faltan'], ['in', 'Dentro']].map(([k, v]) => `<button data-k="${k}" aria-pressed="${k === only}">${v}</button>`).join('')}</div></div><div id="gl"></div><div class="links"><button id="csv">Descargar lista</button></div>`;
   const flat = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -188,6 +265,7 @@ async function manage(slug, id) {
     $('#gl').innerHTML = l.length ? `<ul class="guests">${l.map(x => `<li data-c="${esc(x.code)}"><button class="chk" aria-pressed="${x.in}" aria-label="${esc(x.name)} dentro">${I.ok}</button><div class="who"><b>${esc(x.name)}</b><span>${esc([x.contact, x.in && x.time ? 'entró a las ' + x.time : ''].filter(Boolean).join(', '))}</span></div><span class="n">${x.people}</span><button class="x" aria-label="Borrar a ${esc(x.name)}">×</button></li>`).join('')}</ul>` : `<div class="empty"><b>${g.length ? 'Nadie con ese filtro' : 'Todavía no hay nadie apuntado'}</b>${g.length ? '' : 'Copia el enlace y compártelo.'}</div>`;
   };
   draw();
+  const w = $('.ownerbar a[href="?p=lista"]'); if (w) w.addEventListener('click', () => AP = { tab: 'espera', ev: e.key, find: '' });
   $('input[type=search]', view).oninput = ev => { find = ev.target.value; draw(); };
   view.querySelectorAll('.seg button').forEach(b => b.onclick = () => { only = b.dataset.k; view.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   $('#gl').onclick = async ev => {
@@ -206,8 +284,8 @@ async function manage(slug, id) {
   };
 }
 function dlg(h) { const d = document.createElement('dialog'); d.innerHTML = h; document.body.append(d); d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target.closest('[data-x]')) d.close(); }); d.showModal(); return d; }
-function ask(h, p, b, fn) {
-  const d = dlg(`<h2>${esc(h)}</h2><p style="color:var(--soft);margin-bottom:18px">${esc(p)}</p><div class="row"><button class="btn ghost" data-x>Cancelar</button><button class="btn red">${esc(b)}</button></div><p class="err" role="alert" hidden></p>`), k = $('.red', d);
+function ask(h, p, b, fn, cls = 'btn red') {
+  const d = dlg(`<h2>${esc(h)}</h2><p style="color:var(--soft);margin-bottom:18px">${esc(p)}</p><div class="row"><button class="btn ghost" data-x>Cancelar</button><button class="${cls}" data-ok>${esc(b)}</button></div><p class="err" role="alert" hidden></p>`), k = $('[data-ok]', d);
   k.onclick = async () => { k.disabled = true; try { await fn(); d.close(); } catch (e) { k.disabled = false; const m = $('.err', d); m.textContent = typeof e === 'string' ? e : 'No se ha podido. Prueba otra vez.'; m.hidden = false; } };
 }
 
@@ -220,7 +298,7 @@ function edit(e) {
   <div class="coverpick"><img class="ph" alt=""><div><label class="btn ghost" style="cursor:pointer">Elegir cartel<input type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><p class="hint">Mejor vertical 4:5. El color de la página sale del cartel.</p></div></div>
   ${fr('title', 'Nombre de la fiesta', 'maxlength="90"')}<div class="two">${fr('start', 'Empieza', 'type="datetime-local"')}${fr('end', 'Acaba', 'type="datetime-local"')}</div><div class="two">${fr('place', 'Sala', 'maxlength="60"')}${fr('address', 'Dirección', 'maxlength="120"')}</div>${fr('djs', 'DJs, separados por comas', 'maxlength="200"')}
   <label class="f">Texto<textarea class="i" name="text" maxlength="3000">${esc(v.text)}</textarea></label>${fr('tickets', 'Enlace para comprar entradas', 'type="url" inputmode="url" placeholder="https://" maxlength="300"')}
-  <div class="two">${fr('cap', 'Plazas en la lista (vacío: sin límite)', 'type="number" inputmode="numeric" min="1" max="5000"')}<label class="f">Estado<select class="i" name="state">${[['publicada', 'Publicada'], ['cerrada', 'Se ve, con la lista cerrada'], ['oculta', 'Oculta, solo la veo yo']].map(([a, b]) => `<option value="${a}"${a === v.state ? ' selected' : ''}>${b}</option>`).join('')}</select></label></div>
+  <div class="two">${fr('cap', 'Plazas en la lista (vacío: sin límite)', 'type="number" inputmode="numeric" min="1" max="5000"')}<label class="f">Quién entra en la lista<select class="i" name="auto"><option value="">Los apruebo yo uno a uno</option><option value="si"${v.auto === 'si' ? ' selected' : ''}>Todos, sin aprobar</option></select></label></div><label class="f">Estado<select class="i" name="state">${[['publicada', 'Publicada'], ['cerrada', 'Se ve, con la lista cerrada'], ['oculta', 'Oculta, solo la veo yo']].map(([a, b]) => `<option value="${a}"${a === v.state ? ' selected' : ''}>${b}</option>`).join('')}</select></label>
   <p class="err" role="alert" hidden style="margin:0 0 12px"></p><div class="row"><button type="button" class="btn ghost" id="no">Cancelar</button><button class="btn" id="yes">${e ? 'Guardar cambios' : 'Crear evento'}</button></div></form>${e ? '<div class="links" style="margin-top:26px"><button id="del">Borrar esta fiesta</button></div>' : ''}`;
   const f = $('form', view), img = $('.coverpick img'), err = $('.err', f), el = f.elements, bad = m => { err.textContent = m; err.hidden = false; $('#yes').disabled = false; $('#yes').textContent = e ? 'Guardar cambios' : 'Crear evento'; };
   if (e) cover(img, e);
@@ -240,7 +318,7 @@ function edit(e) {
   };
   $('#no').onclick = () => e ? route() : go('./');
   f.onsubmit = async ev => {
-    ev.preventDefault(); if (cuts) return; const o = { slug: e ? e.slug : '', color }; ['title', 'start', 'end', 'place', 'address', 'djs', 'text', 'tickets', 'cap', 'state'].forEach(k => o[k] = el[k].value.trim());
+    ev.preventDefault(); if (cuts) return; const o = { slug: e ? e.slug : '', color }; ['title', 'start', 'end', 'place', 'address', 'djs', 'text', 'tickets', 'cap', 'state', 'auto'].forEach(k => o[k] = el[k].value.trim());
     if (!o.title) return bad('Pon el nombre de la fiesta.'); if (!o.start || !o.end) return bad('Pon cuándo empieza y cuándo acaba.'); if (o.end <= o.start) return bad('La hora de acabar tiene que ser después. Si acaba de madrugada, pon el día siguiente.'); if (!o.place) return bad('Pon la sala.'); if (o.tickets && !/^https:\/\/\S+$/.test(o.tickets)) return bad('El enlace de entradas tiene que empezar por https://');
     cuts = true; err.hidden = true; $('#yes').disabled = true; $('#yes').textContent = 'Guardando…';
     try { const r = await mine({ do: 'saveEvent', e: o, photo }); cuts = false; if (!r.ok) return bad(r.error === 'foto' ? 'El cartel no se ha podido guardar. Prueba con otro.' : 'No se ha guardado. Revisa los datos.'); EVS = null; toast(e ? 'Cambios guardados' : 'Fiesta creada'); go('?m=' + r.slug, true); }
@@ -251,4 +329,4 @@ function edit(e) {
 
 document.documentElement.lang = ES ? 'es' : 'en'; document.querySelectorAll('[data-t]').forEach(n => n.textContent = t(n.dataset.t));
 const clock = () => $('#clock').textContent = now().slice(11) + ' Amsterdam'; clock(); setInterval(clock, 20000);
-route();
+if (tk) { history.replaceState(null, '', location.pathname); $('#newBtn').hidden = $('#okBtn').hidden = !KEY; personal(tk[1]); } else route();
