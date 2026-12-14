@@ -1,6 +1,6 @@
 'use strict';
 /* Pagina de eventos. El nombre de la marca se cambia solo aqui. */
-const MARCA = '';                       // vacio hasta que tenga nombre
+const MARCA = 'Fiesta y Perreo';
 const API = 'https://script.google.com/macros/s/AKfycbxdINsl_jki9W-S4Poqc4QwKYZePbRM4VitIfh5ojUYjz_Jb1cX12OHZ9Lg0VIiARRqLQ/exec';
 const VAN_MIN = Infinity;               // el publico no ve cuanta gente va; un numero (30) lo ensena a partir de ahi
 
@@ -74,7 +74,7 @@ function cover(img, e) {
 }
 function paintCovers(list) { view.querySelectorAll('img[data-c]').forEach(i => { const e = list.find(x => x.slug === i.dataset.c); if (e) cover(i, e); }); }
 function tint(e) { document.body.classList.toggle('tinted', !!e); if (e) document.body.style.setProperty('--tint', /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : '#4a3a6a'); }
-function title(s) { document.title = [s, MARCA].filter(Boolean).join(' · ') || t('events'); }
+function title(s) { document.title = [s, MARCA].filter(Boolean).join(' · ') ; }
 
 /* ---- rutas ---- */
 function go(u, rep) { history[rep ? 'replaceState' : 'pushState'](rep ? history.state : 'in', '', u); route(); window.scrollTo(0, 0); view.focus({ preventScroll: true }); }

@@ -171,3 +171,5 @@ dialog h2{font-size:20px;margin-bottom:14px}
 .getapp h1{margin-bottom:8px}.getapp p{color:var(--soft)}.getapp .btn{margin-top:18px;width:100%}.getapp .hint{color:var(--mute);margin-top:10px}.getapp .err{color:#ff9a91}
 .cam{display:none;margin-top:18px;border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:3/4}.cam.on{display:block}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
+.nav nav .name{color:var(--text);font-weight:700;white-space:nowrap}
+@media(max-width:430px){.nav .in:has(#newBtn:not([hidden])) nav{display:none}}
