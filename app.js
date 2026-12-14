@@ -29,7 +29,7 @@ const I = { pin: svg('<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.800 7 11 7 1
 /* la llave del dueno llega una vez en el enlace del panel y se quita de la barra */
 const hk = /^#k=([0-9a-f]{32})$/i.exec(location.hash);
 if (hk) { mem.set('ev_key', hk[1]); history.replaceState(null, '', location.pathname + location.search); }
-let KEY = mem.get('ev_key'), EVS = null, run = 0;
+let KEY = mem.get('ev_key'), EVS = null, MIAS = null, run = 0;
 
 async function api(o) {
   const c = new AbortController(), h = setTimeout(() => c.abort(), 25000);
@@ -74,14 +74,14 @@ async function load(force) {
   const r = await api({ pub: 'events' }); if (!r.ok) throw Error(r.error);
   mem.set('ev_c', EVS = r.events); return EVS;
 }
-async function loadMine() { const r = await mine({ do: 'events' }); if (!r.ok) { if (r.error === 'llave') { mem.set('ev_key', KEY = null); } throw Error(r.error); } return r; }
+async function loadMine() { const r = await mine({ do: 'events' }); if (!r.ok) { if (r.error === 'llave') { mem.set('ev_key', KEY = null); } throw Error(r.error); } MIAS = r; return r; }
 function fail(msg, again) { view.innerHTML = `<div class="empty"><b>${esc(msg)}</b><button class="btn ghost" style="margin-top:14px">${t('retry')}</button></div>`; $('button', view).onclick = again; }
 
 /* ---- lista de fiestas ---- */
 let tab = 'next';
 async function home(id) {
   title(''); $('.nav nav a').setAttribute('aria-current', 'page');
-  const first = KEY ? null : EVS || mem.get('ev_c');
+  const first = KEY ? MIAS && MIAS.events : EVS || mem.get('ev_c');
   first ? drawHome(first) : view.innerHTML = `<div class="head"><h1>${t('events')}</h1></div><div class="skel"></div>`;
   try { const l = KEY ? (await loadMine()).events : await load(true); if (id === run) drawHome(l); }
   catch (e) { if (id !== run) return; if (!KEY && e.message === 'llave') return route(); if (!first) fail(t('load'), route); }
@@ -169,9 +169,10 @@ async function manage(slug, id) {
   $('.nav nav a').removeAttribute('aria-current'); view.innerHTML = '<div class="skel"></div>';
   let e, door, g, find = '', only = 'all';
   try {
+    const ya = MIAS && MIAS.events.find(x => x.slug === slug), pide = ya && mine({ do: 'list', event: ya.key }); if (pide) pide.catch(() => {});
     const r = await loadMine(); if (id !== run) return; door = r.door; e = r.events.find(x => x.slug === slug);
     if (!e) { view.innerHTML = `<div class="empty"><b>${t('nf')}</b><a class="btn ghost" data-go href="./" style="margin-top:14px">${t('back')}</a></div>`; return; }
-    g = (await mine({ do: 'list', event: e.key })).guests; if (id !== run) return;
+    g = (await (pide || mine({ do: 'list', event: e.key }))).guests; if (id !== run) return;
   } catch { if (id === run) KEY ? fail('No se ha podido cargar', route) : route(); return; }
   title(e.title);
   view.innerHTML = `<div class="head"><div><h1>${esc(e.title)}</h1><div class="meta" style="margin-top:6px"><span>${esc(D(e.start, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(hours(e))}. ${esc(e.place)}</span></div></div></div>
