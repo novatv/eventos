@@ -61,11 +61,16 @@ const alive = e => e.end > now();
 
 /* portadas: un archivo de la web o una foto guardada en la hoja */
 const pics = {};
+/* los carteles subidos se guardan en el movil: salen al momento y sin internet */
+async function saved(k, get) {
+  const c = window.caches && await caches.open('carteles').catch(() => null), u = 'cartel/' + encodeURIComponent(k), old = c && await c.match(u); if (old) return old.text();
+  const d = await get(); if (c) c.put(u, new Response(d)).catch(() => {}); return d;
+}
 function cover(img, e) {
   if (!e.cover) { img.removeAttribute('src'); return; }
   if (e.cover[0] !== 'v') { img.src = e.cover; return; }
   const k = e.slug + e.cover;
-  (pics[k] = pics[k] || api({ pub: 'cover', slug: e.slug }).then(r => r.ok && /^data:image\/jpeg;base64,/.test(r.data) ? r.data : Promise.reject())).then(d => img.src = d).catch(() => { delete pics[k]; });
+  (pics[k] = pics[k] || saved(k, () => api({ pub: 'cover', slug: e.slug }).then(r => r.ok && /^data:image\/jpeg;base64,/.test(r.data) ? r.data : Promise.reject()))).then(d => img.src = d).catch(() => { delete pics[k]; });
 }
 function paintCovers(list) { view.querySelectorAll('img[data-c]').forEach(i => { const e = list.find(x => x.slug === i.dataset.c); if (e) cover(i, e); }); }
 function tint(e) { document.body.classList.toggle('tinted', !!e); if (e) document.body.style.setProperty('--tint', /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : '#4a3a6a'); }
