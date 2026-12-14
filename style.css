@@ -128,6 +128,7 @@ dialog h2{font-size:20px;margin-bottom:14px}
 .skel{height:150px;border-radius:var(--r);background:linear-gradient(90deg,var(--card) 30%,var(--card2) 50%,var(--card) 70%);background-size:300% 100%;animation:sk 1.4s linear infinite}
 @keyframes sk{to{background-position:-150% 0}}
 @media(max-width:760px){
+  .row .btn{flex-basis:40%}
   h1{font-size:28px}
   .day{grid-template-columns:1fr}
   .when{position:static;display:flex;gap:8px;align-items:baseline;margin-bottom:8px}

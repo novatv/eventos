@@ -167,10 +167,10 @@ function reg(e, again) {
 /* ---- zona del dueno ---- */
 async function manage(slug, id) {
   $('.nav nav a').removeAttribute('aria-current'); view.innerHTML = '<div class="skel"></div>';
-  let e, door, g, find = '', only = 'all';
+  let e, g, find = '', only = 'all';
   try {
     const ya = MIAS && MIAS.events.find(x => x.slug === slug), pide = ya && mine({ do: 'list', event: ya.key }); if (pide) pide.catch(() => {});
-    const r = await loadMine(); if (id !== run) return; door = r.door; e = r.events.find(x => x.slug === slug);
+    const r = await loadMine(); if (id !== run) return; e = r.events.find(x => x.slug === slug);
     if (!e) { view.innerHTML = `<div class="empty"><b>${t('nf')}</b><a class="btn ghost" data-go href="./" style="margin-top:14px">${t('back')}</a></div>`; return; }
     g = (await (pide || mine({ do: 'list', event: e.key }))).guests; if (id !== run) return;
   } catch { if (id === run) KEY ? fail('No se ha podido cargar', route) : route(); return; }
@@ -178,14 +178,14 @@ async function manage(slug, id) {
   view.innerHTML = `<div class="head"><div><h1>${esc(e.title)}</h1><div class="meta" style="margin-top:6px"><span>${esc(D(e.start, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(hours(e))}. ${esc(e.place)}</span></div></div></div>
   ${e.state === 'oculta' ? '<div class="ownerbar"><span>Está oculta: solo la ves tú.</span></div>' : e.state === 'cerrada' ? '<div class="ownerbar"><span>La lista está cerrada: se ve, pero nadie se puede apuntar.</span></div>' : ''}
   <div class="stats" id="st"></div>
-  <div class="row" style="margin-bottom:26px"><button class="btn" id="add">Apuntar</button><a class="btn ghost" href="${esc(door + '&f=' + encodeURIComponent(e.key))}" target="_blank" rel="noopener">Escanear</a><button class="btn ghost" id="cp">Copiar link</button><button class="btn ghost" id="ed">Editar fiesta</button>${e.state === 'oculta' ? '' : `<a class="btn ghost" data-go href="?e=${esc(e.slug)}">Ver página</a>`}</div>
+  <div class="row" style="margin-bottom:26px"><button class="btn" id="add">Apuntar</button><button class="btn ghost" id="cp">Copiar enlace</button><button class="btn ghost" id="ed">Editar fiesta</button>${e.state === 'oculta' ? '' : `<a class="btn ghost" data-go href="?e=${esc(e.slug)}">Ver página</a>`}</div>
   <h2 class="sec">Invitados</h2><div class="tools"><input class="i" type="search" placeholder="Buscar nombre" aria-label="Buscar nombre"><div class="seg" style="align-self:center">${[['all', 'Todos'], ['out', 'Faltan'], ['in', 'Dentro']].map(([k, v]) => `<button data-k="${k}" aria-pressed="${k === only}">${v}</button>`).join('')}</div></div><div id="gl"></div><div class="links"><button id="csv">Descargar lista</button></div>`;
   const flat = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const draw = () => {
     const tot = g.reduce((a, x) => a + x.people, 0), ins = g.reduce((a, x) => a + (x.in ? x.people : 0), 0);
     $('#st').innerHTML = [[tot, e.cap ? 'de ' + esc(e.cap) + ' plazas' : 'personas en la lista'], [ins, 'dentro'], [tot - ins, 'faltan']].map(([n, s]) => `<div class="stat"><b>${n}</b><span>${s}</span></div>`).join('');
     const l = g.filter(x => (only === 'all' || x.in === (only === 'in')) && flat(x.name + ' ' + x.contact).includes(flat(find))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    $('#gl').innerHTML = l.length ? `<ul class="guests">${l.map(x => `<li data-c="${esc(x.code)}"><button class="chk" aria-pressed="${x.in}" aria-label="${esc(x.name)} dentro">${I.ok}</button><div class="who"><b>${esc(x.name)}</b><span>${esc([x.contact, x.in && x.time ? 'entró a las ' + x.time : ''].filter(Boolean).join(', '))}</span></div><span class="n">${x.people}</span><button class="x" aria-label="Borrar a ${esc(x.name)}">×</button></li>`).join('')}</ul>` : `<div class="empty"><b>${g.length ? 'Nadie con ese filtro' : 'Todavía no hay nadie apuntado'}</b>${g.length ? '' : 'Copia el link y compártelo.'}</div>`;
+    $('#gl').innerHTML = l.length ? `<ul class="guests">${l.map(x => `<li data-c="${esc(x.code)}"><button class="chk" aria-pressed="${x.in}" aria-label="${esc(x.name)} dentro">${I.ok}</button><div class="who"><b>${esc(x.name)}</b><span>${esc([x.contact, x.in && x.time ? 'entró a las ' + x.time : ''].filter(Boolean).join(', '))}</span></div><span class="n">${x.people}</span><button class="x" aria-label="Borrar a ${esc(x.name)}">×</button></li>`).join('')}</ul>` : `<div class="empty"><b>${g.length ? 'Nadie con ese filtro' : 'Todavía no hay nadie apuntado'}</b>${g.length ? '' : 'Copia el enlace y compártelo.'}</div>`;
   };
   draw();
   $('input[type=search]', view).oninput = ev => { find = ev.target.value; draw(); };
