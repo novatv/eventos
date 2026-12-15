@@ -255,6 +255,8 @@ async function personal(code) {
 
 /* ---- zona del dueno ---- */
 /* aprobar la lista */
+/* teléfono para WhatsApp: +34…/0034… tal cual, 06… holandés, 6…/7… de 9 cifras español, 10+ cifras ya con prefijo */
+function phone(c) { if (!/^[+\d][\d\s().-]{7,}$/.test(c)) return ''; let d = c.replace(/\D/g, ''); if (/^\+/.test(c)) return d; if (/^00/.test(d)) return d.slice(2); if (/^0/.test(d)) return '31' + d.slice(1); if (/^[67]\d{8}$/.test(d)) return '34' + d; return d.length >= 10 ? d : ''; }
 let AP = { tab: 'espera', ev: '', find: '' };
 async function approvals(id) {
   title('Aprobar lista'); $('.nav nav a').removeAttribute('aria-current'); $('#okBtn').setAttribute('aria-current', 'page');
@@ -273,11 +275,11 @@ async function approvals(id) {
   };
   const set = async (g, state) => {
     const was = g.state, st = { Aprobado: 'si', Rechazado: 'no' }[state]; g.state = st; draw(); busy++;
-    try { const r = await mine({ do: 'approve', codes: [g.code], state }); if (!r.ok) throw 0; MIAS = null; if (id === run && st === 'si') toast(g.name + ': aprobado', 'Mandar QR', () => qrBox(g)); else if (id === run) toast(g.name + (was === 'si' ? ': quitado' : ': rechazado')); }
+    try { const r = await mine({ do: 'approve', codes: [g.code], state }); if (!r.ok) throw 0; MIAS = null; if (id === run && st === 'si') { toast(g.name + ': aprobado'); qrBox(g); } else if (id === run) toast(g.name + (was === 'si' ? ': quitado' : ': rechazado')); }
     catch { g.state = was; if (id === run) { draw(); toast('No se ha guardado. Prueba otra vez.'); } } finally { busy--; }
   };
   const qrBox = g => {
-    const u = location.origin + location.pathname + '#t=' + g.code, msg = `¡Hola ${g.name.split(' ')[0]}! Estás en la lista de ${name(g.event)}, ${ppl(g.people)}. Este es tu QR para la puerta / Here is your QR for the door: ${u}`, c = g.contact.trim(), num = /^(\+|00|0)[\d\s().-]{7,}$/.test(c) ? c.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '31') : '', ig = /^@?[a-z0-9._]{2,30}$/i.test(c) && /[a-z]/i.test(c) ? c.replace('@', '') : '';
+    const u = location.origin + location.pathname + '#t=' + g.code, msg = `¡Hola ${g.name.split(' ')[0]}! Estás en la lista de ${name(g.event)}, ${ppl(g.people)}. Este es tu QR para la puerta / Here is your QR for the door: ${u}`, c = g.contact.trim(), num = phone(c), ig = /^@?[a-z0-9._]{2,30}$/i.test(c) && /[a-z]/i.test(c) ? c.replace('@', '') : '';
     const d = dlg(`<h2>${esc(g.name)}, ${ppl(g.people)}</h2><img src="${qr('DR-' + g.code)}" alt="QR de ${esc(g.name)}" style="width:210px;margin:0 auto 14px;border-radius:12px"><p style="color:var(--soft);margin-bottom:16px">${num ? 'Se abre WhatsApp con el mensaje escrito. Solo tienes que enviarlo.' : ig ? 'Se copia el mensaje y se abre su chat de Instagram. Pégalo y envíalo.' : 'Copia el mensaje y mándaselo.'}</p><div class="row"><button class="btn ghost" data-x>Cerrar</button>${num || ig ? `<a class="btn" target="_blank" rel="noopener" href="${num ? 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg) : 'https://ig.me/m/' + encodeURIComponent(ig)}">${num ? 'WhatsApp' : 'Instagram'}</a>` : ''}</div><div class="links"><button id="cm">Copiar mensaje</button></div>`);
     const cp = async () => { if (APP) { APP.copy(msg); return toast('Mensaje copiado'); } try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado'); } catch { prompt('', msg); } };
     $('#cm', d).onclick = cp; if (ig && !num) $('a.btn', d).addEventListener('click', cp);
