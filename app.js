@@ -10,12 +10,12 @@ const TX = {
   none: ['No hay fiestas nuevas todavía', 'No new parties yet'], none2: ['Vuelve pronto: aquí salen las próximas.', 'Check back soon, the next ones show up here.'], nopast: ['Aún no hay fiestas pasadas', 'No past parties yet'],
   full: ['Lista completa', 'List full'], closed: ['Lista cerrada', 'List closed'], open: ['Lista abierta', 'List open'], in: ['Estás en la lista', 'You are on the list'],
   going: ['van', 'going'], list: ['Lista de invitados', 'Guest list'], intro: ['Apúntate y recibe tu código para la puerta.', 'Sign up and get your code for the door.'],
-  name: ['Nombre y apellido', 'Full name'], contact: ['Instagram o teléfono', 'Instagram or phone'], people: ['Cuántos sois, contándote a ti', 'How many, including you'],
+  name: ['Nombre y apellido', 'Full name'], contact: ['WhatsApp, ahí te mandamos el QR', 'WhatsApp, we send your QR there'], people: ['Cuántos sois, contándote a ti', 'How many, including you'],
   send: ['Apuntarme', 'Join the list'], sending: ['Apuntando…', 'Saving…'], show: ['Enseña este código en la puerta', 'Show this code at the door'], cap: ['Haz una captura para tenerlo aunque no haya internet.', 'Take a screenshot so you have it offline.'],
   change: ['Cambiar mis datos', 'Change my details'], person: ['persona', 'person'], persons: ['personas', 'people'],
   tickets: ['Comprar entrada', 'Buy ticket'], about: ['Sobre la fiesta', 'About the party'], djs: ['DJs', 'DJs'], where: ['Ver en el mapa', 'See on map'], cal: ['Añadir al calendario', 'Add to calendar'], share: ['Compartir', 'Share'], copied: ['Enlace copiado', 'Link copied'],
   efull: ['La lista está completa. Todavía puedes comprar entrada.', 'The list is full. You can still buy a ticket.'], efull2: ['No queda sitio para tantas personas.', 'There is no room for that many people.'], eclosed: ['La lista de esta fiesta está cerrada.', 'The list for this party is closed.'], over: ['Esta fiesta ya ha pasado.', 'This party is over.'],
-  edata: ['Revisa el nombre y el contacto.', 'Check your name and contact.'], enet: ['No se ha podido guardar. Mira tu internet y prueba otra vez.', 'Could not save. Check your connection and try again.'],
+  edata: ['Revisa el nombre y el número de WhatsApp.', 'Check your name and WhatsApp number.'], enet: ['No se ha podido guardar. Mira tu internet y prueba otra vez.', 'Could not save. Check your connection and try again.'],
   ask: ['Pide tu sitio. Cuando te lo aprobemos, tu código para la puerta sale aquí.', 'Request your spot. Once we approve it, your door code shows up here.'], asend: ['Pedir sitio', 'Request a spot'],
   wait: ['Solicitud enviada', 'Request sent'], wait2: ['Estamos revisando la lista. Tu código sale en esta página en cuanto te aprobemos.', 'We are going through the list. Your code shows up on this page as soon as you are approved.'],
   no: ['Esta vez no hay sitio en la lista', 'No room on the list this time'], no2: ['Todavía puedes comprar entrada.', 'You can still buy a ticket.'],
@@ -213,13 +213,13 @@ function reg(e, again) {
   if (e.state !== 'publicada') { box.innerHTML = `<p>${t('eclosed')}</p>${buy}`; return; }
   if (e.full && !mi) { box.innerHTML = `<p>${t('efull')}</p>${buy}`; return; }
   const me = mi || mem.get('ev_me') || {}; let n = mi ? mi.people : 1; const label = e.auto === 'si' ? t('send') : t('asend');
-  box.innerHTML = `<form novalidate><p style="margin-bottom:14px">${e.auto === 'si' ? t('intro') : t('ask')}</p><label class="f">${t('name')}<input class="i" name="name" autocomplete="name" maxlength="60" required value="${esc(me.name)}"></label><label class="f">${t('contact')}<input class="i" name="contact" maxlength="80" required autocapitalize="none" value="${esc(me.contact)}"${mi ? ' readonly' : ''}></label><div class="f" style="font-size:14px;margin-bottom:14px">${t('people')}<div class="step"><button type="button" aria-label="${t('less')}">−</button><output>${n}</output><button type="button" aria-label="${t('more')}">+</button></div></div><input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn full">${label}</button><p class="err" role="alert" hidden></p><p class="hint">${t('use')}</p></form>${buy}`;
+  box.innerHTML = `<form novalidate><p style="margin-bottom:14px">${e.auto === 'si' ? t('intro') : t('ask')}</p><label class="f">${t('name')}<input class="i" name="name" autocomplete="name" maxlength="60" required value="${esc(me.name)}"></label><label class="f">${t('contact')}${mi ? `<input class="i" name="contact" readonly value="${esc(me.contact)}">` : telBox(me.contact)}</label><div class="f" style="font-size:14px;margin-bottom:14px">${t('people')}<div class="step"><button type="button" aria-label="${t('less')}">−</button><output>${n}</output><button type="button" aria-label="${t('more')}">+</button></div></div><input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn full">${label}</button><p class="err" role="alert" hidden></p><p class="hint">${t('use')}</p></form>${buy}`;
   const f = $('form', box), out = $('output', f), err = $('.err', f), [a, b] = f.querySelectorAll('.step button'), set = v => { n = Math.max(1, Math.min(20, v)); out.textContent = n; };
   a.onclick = () => set(n - 1); b.onclick = () => set(n + 1);
   f.onsubmit = async ev => {
-    ev.preventDefault(); const go = $('.btn', f), o = { event: e.key, name: f.elements.name.value.trim(), contact: f.elements.contact.value.trim(), people: n, web: f.elements.web.value, code: mi ? mi.code : '' };
+    ev.preventDefault(); const go = $('.btn', f), o = { event: e.key, name: f.elements.name.value.trim(), contact: mi ? f.elements.contact.value.trim() : telVal(f), people: n, web: f.elements.web.value, code: mi ? mi.code : '' };
     const bad = m => { err.textContent = m; err.hidden = false; go.disabled = false; go.textContent = label; };
-    if (!o.name || o.contact.replace(/\W/g, '').length < 3) return bad(t('edata'));
+    if (!o.name || (mi ? o.contact.replace(/\W/g, '').length < 3 : o.contact.replace(/\D/g, '').length < 8)) return bad(t('edata'));
     go.disabled = true; go.textContent = t('sending'); err.hidden = true;
     try {
       const r = await api(o);
@@ -254,6 +254,10 @@ async function personal(code) {
 }
 
 /* ---- zona del dueno ---- */
+/* teléfono con prefijo: siempre llega como +31612345678, listo para WhatsApp */
+const CC = [['NL', '+31'], ['ES', '+34'], ['BE', '+32'], ['DE', '+49'], ['FR', '+33'], ['UK', '+44'], ['PT', '+351'], ['IT', '+39'], ['SR', '+597'], ['CW', '+599'], ['AW', '+297'], ['CO', '+57'], ['VE', '+58'], ['EC', '+593'], ['PE', '+51'], ['MX', '+52'], ['CU', '+53'], ['US/DO/PR', '+1'], ['AR', '+54'], ['CL', '+56'], ['BR', '+55'], ['MA', '+212'], ['TR', '+90']];
+function telBox(v) { v = v || ''; const m = CC.map(c => c[1]).sort((x, y) => y.length - x.length).find(c => v.startsWith(c)), num = m ? v.slice(m.length) : /^\+/.test(v) ? v : v.replace(/[^\d\s]/g, ''); return `<span class="tel"><select class="i" name="cc" aria-label="Prefijo">${CC.map(([n, c]) => `<option value="${c}"${c === (m || '+31') ? ' selected' : ''}>${n} ${c}</option>`).join('')}</select><input class="i" name="contact" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" required placeholder="612345678" value="${esc(num)}"></span>`; }
+function telVal(f) { const v = f.elements.contact.value.trim(), d = v.replace(/\D/g, ''); return /^(\+|00)/.test(v) ? '+' + d.replace(/^00/, '') : f.elements.cc.value + d.replace(/^0+/, ''); }
 /* aprobar la lista */
 /* teléfono para WhatsApp: +34…/0034… tal cual, 06… holandés, 6…/7… de 9 cifras español, 10+ cifras ya con prefijo */
 function phone(c) { if (!/^[+\d][\d\s().-]{7,}$/.test(c)) return ''; let d = c.replace(/\D/g, ''); if (/^\+/.test(c)) return d; if (/^00/.test(d)) return d.slice(2); if (/^0/.test(d)) return '31' + d.slice(1); if (/^[67]\d{8}$/.test(d)) return '34' + d; return d.length >= 10 ? d : ''; }

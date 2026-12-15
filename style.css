@@ -173,3 +173,5 @@ dialog h2{font-size:20px;margin-bottom:14px}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
 .nav nav .name{color:var(--text);font-weight:700;white-space:nowrap}
 @media(max-width:430px){.nav .in:has(#newBtn:not([hidden])) nav{display:none}}
+
+.tel{display:flex;gap:8px}.tel select.i{width:auto;flex:none}.tel input.i{min-width:0;flex:1}
