@@ -12,7 +12,7 @@ const TX = {
   going: ['van', 'going'], list: ['Lista de invitados', 'Guest list'], intro: ['Apúntate y recibe tu código para la puerta.', 'Sign up and get your code for the door.'],
   name: ['Nombre y apellido', 'Full name'], contact: ['WhatsApp, ahí te mandamos el QR', 'WhatsApp, we send your QR there'], people: ['Cuántos sois, contándote a ti', 'How many, including you'],
   send: ['Apuntarme', 'Join the list'], sending: ['Apuntando…', 'Saving…'], show: ['Enseña este código en la puerta', 'Show this code at the door'], cap: ['Haz una captura para tenerlo aunque no haya internet.', 'Take a screenshot so you have it offline.'],
-  change: ['Cambiar mis datos', 'Change my details'], person: ['persona', 'person'], persons: ['personas', 'people'],
+  change: ['Cambiar mis datos', 'Change my details'], dl: ['Descargar QR', 'Download QR'], person: ['persona', 'person'], persons: ['personas', 'people'],
   tickets: ['Comprar entrada', 'Buy ticket'], about: ['Sobre la fiesta', 'About the party'], djs: ['DJs', 'DJs'], where: ['Ver en el mapa', 'See on map'], cal: ['Añadir al calendario', 'Add to calendar'], share: ['Compartir', 'Share'], copied: ['Enlace copiado', 'Link copied'],
   efull: ['La lista está completa. Todavía puedes comprar entrada.', 'The list is full. You can still buy a ticket.'], efull2: ['No queda sitio para tantas personas.', 'There is no room for that many people.'], eclosed: ['La lista de esta fiesta está cerrada.', 'The list for this party is closed.'], over: ['Esta fiesta ya ha pasado.', 'This party is over.'],
   edata: ['Revisa el nombre y el número de WhatsApp.', 'Check your name and WhatsApp number.'], enet: ['No se ha podido guardar. Mira tu internet y prueba otra vez.', 'Could not save. Check your connection and try again.'],
@@ -197,6 +197,16 @@ function ics(e) {
   save(e.slug + '.ics', 'text/calendar', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//eventos//ES', 'BEGIN:VTIMEZONE', 'TZID:Europe/Amsterdam', 'BEGIN:STANDARD', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'END:DAYLIGHT', 'END:VTIMEZONE', 'BEGIN:VEVENT', 'UID:' + e.slug + '@eventos', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART;TZID=Europe/Amsterdam:' + f(e.start), 'DTEND;TZID=Europe/Amsterdam:' + f(e.end), 'SUMMARY:' + x(e.title), 'LOCATION:' + x(e.place + ', ' + e.address), 'URL:' + link(e), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
 }
 const qr = (txt, s = 8) => { const q = qrcode(0, 'M'); q.addData(txt); q.make(); return q.createDataURL(s, s * 4); };
+/* tarjeta blanca con el QR, la fiesta y el nombre: lo que se descarga */
+function card(e, mi) {
+  const q = qrcode(0, 'M'); q.addData('DR-' + mi.code); q.make();
+  const n = q.getModuleCount(), m = Math.floor(720 / (n + 8)), w = m * (n + 8), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = w; c.height = w + 150; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#111';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect((j + 4) * m, (i + 4) * m, m, m);
+  x.textAlign = 'center'; x.font = '700 40px system-ui, sans-serif'; x.fillText(mi.name, w / 2, w + 16, w - 60);
+  x.font = '400 30px system-ui, sans-serif'; x.fillText(ppl(mi.people), w / 2, w + 62, w - 60); x.fillText(e.title, w / 2, w + 106, w - 60);
+  return c.toDataURL('image/png');
+}
 const ppl = n => n + ' ' + (n === 1 ? t('person') : t('persons'));
 function reg(e, again) {
   const box = $('#reg'), all = mem.get('ev_t') || {}, mi = all[e.slug], buy = /^https:\/\//.test(e.tickets) ? `<a class="btn ghost full" style="margin-top:10px" href="${esc(e.tickets)}" target="_blank" rel="noopener">${t('tickets')}</a>` : '';
@@ -207,7 +217,7 @@ function reg(e, again) {
     const b = $('.links button', box); if (b) b.onclick = () => reg(e, true); return;
   }
   if (mi && !again) {
-    box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div>${mi.contact ? `<div class="links"><button>${t('change')}</button></div>` : ''}${buy}`;
+    box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div><a class="btn full" style="margin-top:14px" download="QR ${esc(e.title)} - ${esc(mi.name)}.png" href="${card(e, mi)}">${t('dl')}</a>${mi.contact ? `<div class="links"><button>${t('change')}</button></div>` : ''}${buy}`;
     const b = $('.links button', box); if (b) b.onclick = () => reg(e, true); return;
   }
   if (e.state !== 'publicada') { box.innerHTML = `<p>${t('eclosed')}</p>${buy}`; return; }
