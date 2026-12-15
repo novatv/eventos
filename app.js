@@ -12,7 +12,7 @@ const TX = {
   going: ['van', 'going'], list: ['Lista de invitados', 'Guest list'], intro: ['Apúntate y recibe tu código para la puerta.', 'Sign up and get your code for the door.'],
   name: ['Nombre y apellido', 'Full name'], contact: ['WhatsApp, ahí te mandamos el QR', 'WhatsApp, we send your QR there'], people: ['Cuántos sois, contándote a ti', 'How many, including you'],
   send: ['Apuntarme', 'Join the list'], sending: ['Apuntando…', 'Saving…'], show: ['Enseña este código en la puerta', 'Show this code at the door'], cap: ['Haz una captura para tenerlo aunque no haya internet.', 'Take a screenshot so you have it offline.'],
-  change: ['Cambiar mis datos', 'Change my details'], dl: ['Descargar QR', 'Download QR'], person: ['persona', 'person'], persons: ['personas', 'people'],
+  change: ['Cambiar mis datos', 'Change my details'], dl: ['Descargar QR', 'Download QR'], other: ['Apuntar a otra persona', 'Add someone else'], person: ['persona', 'person'], persons: ['personas', 'people'],
   tickets: ['Comprar entrada', 'Buy ticket'], about: ['Sobre la fiesta', 'About the party'], djs: ['DJs', 'DJs'], where: ['Ver en el mapa', 'See on map'], cal: ['Añadir al calendario', 'Add to calendar'], share: ['Compartir', 'Share'], copied: ['Enlace copiado', 'Link copied'],
   efull: ['La lista está completa. Todavía puedes comprar entrada.', 'The list is full. You can still buy a ticket.'], efull2: ['No queda sitio para tantas personas.', 'There is no room for that many people.'], eclosed: ['La lista de esta fiesta está cerrada.', 'The list for this party is closed.'], over: ['Esta fiesta ya ha pasado.', 'This party is over.'],
   edata: ['Revisa el nombre y el número de WhatsApp.', 'Check your name and WhatsApp number.'], enet: ['No se ha podido guardar. Mira tu internet y prueba otra vez.', 'Could not save. Check your connection and try again.'],
@@ -208,7 +208,7 @@ function card(e, mi) {
   return c.toDataURL('image/png');
 }
 const ppl = n => n + ' ' + (n === 1 ? t('person') : t('persons'));
-function reg(e, again) {
+function reg(e, again, fresh) {
   const box = $('#reg'), all = mem.get('ev_t') || {}, mi = all[e.slug], buy = /^https:\/\//.test(e.tickets) ? `<a class="btn ghost full" style="margin-top:10px" href="${esc(e.tickets)}" target="_blank" rel="noopener">${t('tickets')}</a>` : '';
   if (!alive(e)) { box.innerHTML = `<p>${t('over')}</p>`; return; }
   if (mi && mi.state && !again) {
@@ -217,19 +217,19 @@ function reg(e, again) {
     const b = $('.links button', box); if (b) b.onclick = () => reg(e, true); return;
   }
   if (mi && !again) {
-    box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div><a class="btn full" style="margin-top:14px" download="QR ${esc(e.title)} - ${esc(mi.name)}.png" href="${card(e, mi)}">${t('dl')}</a>${mi.contact ? `<div class="links"><button>${t('change')}</button></div>` : ''}${buy}`;
-    const b = $('.links button', box); if (b) b.onclick = () => reg(e, true); return;
+    box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div><a class="btn full" style="margin-top:14px" download="QR ${esc(e.title)} - ${esc(mi.name)}.png" href="${card(e, mi)}">${t('dl')}</a><div class="links">${mi.contact ? `<button data-a="ed">${t('change')}</button>` : ''}<button data-a="new">${t('other')}</button></div>${buy}`;
+    box.querySelectorAll('.links button').forEach(b => b.onclick = () => reg(e, true, b.dataset.a === 'new')); return;
   }
   if (e.state !== 'publicada') { box.innerHTML = `<p>${t('eclosed')}</p>${buy}`; return; }
   if (e.full && !mi) { box.innerHTML = `<p>${t('efull')}</p>${buy}`; return; }
-  const me = mi || mem.get('ev_me') || {}; let n = mi ? mi.people : 1; const label = e.auto === 'si' ? t('send') : t('asend');
-  box.innerHTML = `<form novalidate><p style="margin-bottom:14px">${e.auto === 'si' ? t('intro') : t('ask')}</p><label class="f">${t('name')}<input class="i" name="name" autocomplete="name" maxlength="60" required value="${esc(me.name)}"></label><label class="f">${t('contact')}${mi ? `<input class="i" name="contact" readonly value="${esc(me.contact)}">` : telBox(me.contact)}</label><div class="f" style="font-size:14px;margin-bottom:14px">${t('people')}<div class="step"><button type="button" aria-label="${t('less')}">−</button><output>${n}</output><button type="button" aria-label="${t('more')}">+</button></div></div><input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn full">${label}</button><p class="err" role="alert" hidden></p><p class="hint">${t('use')}</p></form>${buy}`;
+  const ed = !fresh && mi, me = fresh ? { contact: (mem.get('ev_me') || {}).contact } : mi || mem.get('ev_me') || {}; let n = ed ? mi.people : 1; const label = e.auto === 'si' ? t('send') : t('asend');
+  box.innerHTML = `<form novalidate><p style="margin-bottom:14px">${e.auto === 'si' ? t('intro') : t('ask')}</p><label class="f">${t('name')}<input class="i" name="name" autocomplete="name" maxlength="60" required value="${esc(me.name)}"></label><label class="f">${t('contact')}${ed ? `<input class="i" name="contact" readonly value="${esc(me.contact)}">` : telBox(me.contact)}</label><div class="f" style="font-size:14px;margin-bottom:14px">${t('people')}<div class="step"><button type="button" aria-label="${t('less')}">−</button><output>${n}</output><button type="button" aria-label="${t('more')}">+</button></div></div><input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn full">${label}</button><p class="err" role="alert" hidden></p><p class="hint">${t('use')}</p></form>${buy}`;
   const f = $('form', box), out = $('output', f), err = $('.err', f), [a, b] = f.querySelectorAll('.step button'), set = v => { n = Math.max(1, Math.min(20, v)); out.textContent = n; };
   a.onclick = () => set(n - 1); b.onclick = () => set(n + 1);
   f.onsubmit = async ev => {
-    ev.preventDefault(); const go = $('.btn', f), o = { event: e.key, name: f.elements.name.value.trim(), contact: mi ? f.elements.contact.value.trim() : telVal(f), people: n, web: f.elements.web.value, code: mi ? mi.code : '' };
+    ev.preventDefault(); const go = $('.btn', f), o = { event: e.key, name: f.elements.name.value.trim(), contact: ed ? f.elements.contact.value.trim() : telVal(f), people: n, web: f.elements.web.value, code: ed ? mi.code : '' };
     const bad = m => { err.textContent = m; err.hidden = false; go.disabled = false; go.textContent = label; };
-    if (!o.name || (mi ? o.contact.replace(/\W/g, '').length < 3 : o.contact.replace(/\D/g, '').length < 8)) return bad(t('edata'));
+    if (!o.name || (ed ? o.contact.replace(/\W/g, '').length < 3 : o.contact.replace(/\D/g, '').length < 8)) return bad(t('edata'));
     go.disabled = true; go.textContent = t('sending'); err.hidden = true;
     try {
       const r = await api(o);
