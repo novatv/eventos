@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#111013">
+<title>Puerta · Fiesta y Perreo</title><link rel="icon" href="../icon-192.png?v=2"><link rel="apple-touch-icon" href="../icon-180.png?v=2">
+<style>
+@font-face{font-family:Instrument;font-weight:400 700;font-display:swap;src:url(../fonts/instrument.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+:root{--bg:#111013;--card:#1b1a1f;--line:#ffffff1c;--mute:#a19fab;--pink:#ff2d78}
+html,body{background:var(--bg);color:#f4f3f6;font:400 18px/1.35 Instrument,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.login{min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:28px;max-width:460px;margin:0 auto}
+.login img{width:72px;height:72px;border-radius:18px}
+h1{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.01em}
+.login p{color:var(--mute)}
+.pin{width:100%;min-height:68px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center;font-size:36px;letter-spacing:.3em;font-weight:600}
+.big{width:100%;min-height:60px;border:0;border-radius:16px;background:#fff;color:var(--bg);font-weight:700;font-size:20px}
+.big:active,.row button:active{transform:scale(.97)}
+.err{color:#ff8a80;min-height:1.4em}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.top{display:flex;gap:10px;align-items:center}
+select{flex:1;min-height:48px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-weight:600;font-size:18px}
+.out{background:none;border:0;color:var(--mute);min-height:48px;padding:0 6px}
+.count{margin:10px 0 8px;font-size:15px;color:var(--mute)}.count b{color:#fff;font-size:28px;font-weight:700;margin-right:6px}
+#q{width:100%;min-height:48px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:18px}
+main{padding:6px 16px calc(110px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row div{flex:1;min-width:0}.row strong{display:block;font-weight:600;overflow-wrap:anywhere}.row span{color:var(--mute);font-size:15px}
+.row button{min-width:104px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:none;font-weight:600;transition:transform .12s ease-out}
+.row.in button{background:#38d27c;border-color:#38d27c;color:#0b2416}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+.foot{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.foot .big{max-width:648px;display:block;margin:0 auto;background:var(--pink);color:#fff}
+#cam{position:fixed;inset:0;z-index:5;background:#000}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame{position:absolute;left:50%;top:46%;width:min(70vw,52vh);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:28px;box-shadow:0 0 0 200vmax #000a}
+.hint{position:absolute;left:20px;right:20px;bottom:calc(100px + env(safe-area-inset-bottom));text-align:center;font-weight:600;font-size:22px;color:#fff}
+.close{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));min-height:60px;border-radius:16px;border:1px solid #fff6;background:#0008;color:#fff;font-weight:600;font-size:19px}
+.res{position:fixed;inset:0;z-index:6;width:100%;border:0;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:28px;color:#0b0a0e}
+.res b{font-weight:700;font-size:clamp(52px,16vw,104px);line-height:.95;letter-spacing:-.02em}
+.res strong{font-weight:600;font-size:34px;line-height:1.1;overflow-wrap:anywhere}.res span{font-size:24px}
+.res em{position:absolute;left:28px;bottom:calc(32px + env(safe-area-inset-bottom));font-style:normal;font-weight:600}
+.si{background:#3ddc84}.ya{background:#ffc93c}.no{background:#ff5a4f}.espera{background:#111013;color:#fff}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:4;background:#fff;color:#111;border-radius:12px;padding:12px 14px;font-weight:600;text-align:center}
+</style></head><body>
+<section class="login" id="login">
+  <img src="../icon-192.png?v=2" alt="">
+  <h1>Puerta</h1>
+  <p>Escribe la clave que te ha dado el organizador.</p>
+  <form id="lf"><input class="pin" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Clave de 6 números" placeholder="······"><p class="err" id="lerr"></p><button class="big" id="lgo">Entrar</button></form>
+</section>
+<div id="app" hidden>
+  <header><div class="top"><select id="ev" aria-label="Fiesta"></select><button class="out" id="out">Salir</button></div>
+  <p class="count"><b id="cin">0</b><span id="cof"></span></p>
+  <input id="q" type="search" placeholder="Buscar nombre" aria-label="Buscar nombre" autocomplete="off"></header>
+  <main><div id="list"></div><p class="empty" id="empty" hidden></p></main>
+  <div class="foot"><button class="big" id="scan">Escanear QR</button></div>
+</div>
+<div id="cam" hidden><video id="v" playsinline muted></video><div class="frame"></div><p class="hint">Apunta al QR</p><button class="close" id="camx">Volver a la lista</button></div>
+<button class="res" id="res" hidden><b id="r1"></b><strong id="r2"></strong><span id="r3"></span><em id="r4">Toca para seguir</em></button>
+<p class="toast" id="toast" hidden></p>
+<script src="../jsQR.js"></script>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbxdINsl_jki9W-S4Poqc4QwKYZePbRM4VitIfh5ojUYjz_Jb1cX12OHZ9Lg0VIiARRqLQ/exec';
+const $ = id => document.getElementById(id), KEY = 'fyp-puerta';
+let pin = localStorage.getItem(KEY) || '', ev = '', G = [], on = false, last = '', lastAt = 0, auto, wake, busy = false, tt;
+const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+const crew = n => n === 1 ? '1 persona' : n + ' personas';
+async function call(o, ms = 15000) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
+  try { return await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: stop.signal, body: JSON.stringify(Object.assign({ staff: pin }, o)) })).json(); }
+  finally { clearTimeout(t); }
+}
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3000); }
+function nice(e) { const d = new Date(e.start); return e.title + ' · ' + d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }); }
+async function load(quiet) {
+  if (busy) return;
+  try {
+    const r = await call({ do: 'list', event: ev });
+    if (!r.ok) { if (r.error === 'clave') return logout('La clave ha cambiado. Pide la nueva.'); if (!quiet) toast('No he podido cargar la lista'); return; }
+    ev = r.event; G = r.guests;
+    const evs = r.events.some(e => e.key === ev) ? r.events : [{ key: ev, title: ev, start: ev.slice(0, 10) }].concat(r.events);
+    $('ev').replaceChildren(...evs.map(e => new Option(nice(e), e.key, false, e.key === ev)));
+    draw();
+  } catch { if (!quiet) toast('Sin conexión'); }
+}
+function draw() {
+  const q = $('q').value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const tot = G.reduce((a, g) => a + g.people, 0), inn = G.filter(g => g.in).reduce((a, g) => a + g.people, 0);
+  $('cin').textContent = inn; $('cof').textContent = 'dentro de ' + tot + ' apuntados';
+  const l = G.filter(g => !q || g.name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)).sort((a, b) => a.in - b.in || a.name.localeCompare(b.name));
+  $('list').replaceChildren(...l.map(g => {
+    const r = document.createElement('div'); r.className = 'row' + (g.in ? ' in' : '');
+    const d = document.createElement('div'), s = document.createElement('strong'), sp = document.createElement('span'), b = document.createElement('button');
+    s.textContent = g.name; sp.textContent = crew(g.people) + (g.in && g.time ? ' · entró a las ' + g.time : ''); d.append(s, sp);
+    b.textContent = g.in ? 'Dentro' : 'Entra'; b.onclick = () => mark(g, b);
+    r.append(d, b); return r;
+  }));
+  $('empty').hidden = l.length > 0; $('empty').textContent = G.length ? 'Nadie con ese nombre.' : 'Todavía no hay nadie en la lista de esta fiesta.';
+}
+async function mark(g, b) {
+  if (g.in && !confirm('¿Quitar a ' + g.name + ' de dentro?')) return;
+  busy = true; b.disabled = true;
+  try { const r = await call({ do: 'mark', code: g.code, in: !g.in }); if (!r.ok) throw 0; g.in = !g.in; g.time = g.in ? new Date().toTimeString().slice(0, 5) : ''; draw(); }
+  catch { toast('No se ha guardado. Prueba otra vez.'); b.disabled = false; }
+  finally { busy = false; }
+}
+function logout(msg) { localStorage.removeItem(KEY); pin = ''; $('app').hidden = true; $('login').hidden = false; $('pin').value = ''; $('lerr').textContent = msg || ''; }
+$('lf').onsubmit = async e => {
+  e.preventDefault(); const v = $('pin').value.replace(/\D/g, '');
+  if (v.length !== 6) { $('lerr').textContent = 'La clave tiene 6 números.'; return; }
+  $('lgo').disabled = true; $('lgo').textContent = 'Comprobando…'; $('lerr').textContent = '';
+  pin = v;
+  try {
+    const r = await call({ do: 'list' });
+    if (r.ok) { localStorage.setItem(KEY, pin); start(); }
+    else $('lerr').textContent = r.error === 'espera' ? 'Demasiados intentos. Espera 10 minutos.' : 'Esa clave no es. Pídesela al organizador.';
+  } catch { $('lerr').textContent = 'Sin conexión. Prueba otra vez.'; }
+  $('lgo').disabled = false; $('lgo').textContent = 'Entrar';
+};
+function start() { $('login').hidden = true; $('app').hidden = false; load(); }
+$('out').onclick = () => { if (confirm('¿Salir? Tendrás que volver a poner la clave.')) logout(); };
+$('ev').onchange = e => { ev = e.target.value; G = []; draw(); load(); };
+$('q').oninput = draw;
+/* camara */
+async function openCam() {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 } } });
+    $('v').srcObject = s; $('cam').hidden = false; await $('v').play(); on = true; awake(); look();
+  } catch { toast('No me deja usar la cámara. Dale permiso en los ajustes del navegador.'); closeCam(); }
+}
+function closeCam() { on = false; const s = $('v').srcObject; if (s) s.getTracks().forEach(t => t.stop()); $('v').srcObject = null; $('cam').hidden = true; try { wake && wake.release(); } catch {} load(true); }
+async function awake() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && on) { awake(); $('v').play().catch(() => {}); } });
+function look() {
+  if (!on) return;
+  const v = $('v');
+  if ($('res').hidden && v.videoWidth) {
+    const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
+    cx.drawImage(v, 0, 0, cv.width, cv.height);
+    const q = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+    if (q && q.data && !(q.data === last && Date.now() - lastAt < 4000)) read(q.data);
+  }
+  setTimeout(look, 110);
+}
+function show(cls, a, b, c, wait) {
+  clearTimeout(auto); $('res').className = 'res ' + cls; $('r1').textContent = a; $('r2').textContent = b || ''; $('r3').textContent = c || ''; $('r4').hidden = !!wait; $('res').disabled = !!wait; $('res').hidden = false;
+  if (!wait && navigator.vibrate) navigator.vibrate(cls === 'si' ? 80 : [80, 60, 80]);
+  if (cls === 'si') auto = setTimeout(next, 3000);
+}
+function next() { clearTimeout(auto); lastAt = Date.now(); $('res').hidden = true; }
+async function read(data) {
+  last = data;
+  const m = /^DR-([0-9A-F]{16})$/.exec(data); if (!m) return show('no', 'No vale', '', 'Ese QR no es de nuestra lista.');
+  show('espera', 'Mirando…', '', '', true);
+  try {
+    const r = await call({ do: 'scan', event: ev, code: m[1] });
+    if (r.ok) { show('si', 'Adelante', r.name, crew(r.people)); const g = G.find(x => x.code === m[1]); if (g) { g.in = true; g.time = new Date().toTimeString().slice(0, 5); } }
+    else if (r.error === 'ya') show('ya', 'Ya entró', r.name, (r.time ? 'A las ' + r.time + '. ' : '') + crew(r.people));
+    else if (r.error === 'otra') show('no', 'Otra fiesta', r.name, 'Es para ' + r.event);
+    else if (r.error === 'pendiente') show('no', 'Sin aprobar', r.name, 'El organizador todavía no le ha dado el OK.');
+    else if (r.error === 'rechazado') show('no', 'No aprobado', r.name, 'No está en la lista.');
+    else if (r.error === 'no esta') show('no', 'No está', '', 'Este QR no está en la lista.');
+    else if (r.error === 'clave') { closeCam(); next(); logout('La clave ha cambiado. Pide la nueva.'); }
+    else throw 0;
+  } catch { show('no', 'Sin conexión', '', 'No sé si se ha guardado. Búscalo en la lista.'); }
+}
+$('scan').onclick = openCam; $('camx').onclick = closeCam; $('res').onclick = next;
+setInterval(() => { if (pin && !$('app').hidden && !on && !document.hidden) load(true); }, 20000);
+if (pin) start();
+</script></body></html>
