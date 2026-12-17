@@ -80,8 +80,11 @@ function title(s) { document.title = [s, MARCA].filter(Boolean).join(' · ') ; }
 function go(u, rep) { history[rep ? 'replaceState' : 'pushState'](rep ? history.state : 'in', '', u); route(); window.scrollTo(0, 0); view.focus({ preventScroll: true }); }
 document.addEventListener('click', ev => { const a = ev.target.closest('a[data-go]'); if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault(); go(a.getAttribute('href')); });
 addEventListener('popstate', () => route());
+/* píxel de Meta (dale reggaetonb): solo visitantes, nunca el organizador */
+const px = (ev, d) => { try { if (window.fbq && !KEY) fbq('track', ev, d); } catch {} };
+document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[target="_blank"]'); if (a && /^https:/.test(a.href) && a.textContent === t('tickets')) px('InitiateCheckout', { content_name: new URLSearchParams(location.search).get('e') || '' }); });
 function route() {
-  const q = new URLSearchParams(location.search), id = ++run; view.className = ''; tint(null); $('#newBtn').hidden = $('#okBtn').hidden = !KEY; $('#okBtn').removeAttribute('aria-current');
+  const q = new URLSearchParams(location.search), id = ++run; px('PageView'); if (q.get('e')) px('ViewContent', { content_name: q.get('e') }); view.className = ''; tint(null); $('#newBtn').hidden = $('#okBtn').hidden = !KEY; $('#okBtn').removeAttribute('aria-current');
   document.querySelectorAll('dialog').forEach(d => d.remove());
   foot(); if (q.get('p') === 'app' && !INST) return getApp();
   if (q.get('p') === 'entrar') return enter(id);
@@ -235,7 +238,7 @@ function reg(e, again, fresh) {
       const r = await api(o);
       if (!r.ok) return bad({ completa: t('efull2'), cerrada: t('eclosed'), datos: t('edata'), repetido: t('erep') }[r.error] || t('enet'));
       if (!r.code && !r.ref) return bad(t('enet'));
-      const s = mem.get('ev_t') || {}; s[e.slug] = { code: r.code || r.ref, name: o.name, contact: o.contact, people: n, state: r.pending ? 'espera' : '' }; mem.set('ev_t', s); mem.set('ev_me', { name: o.name, contact: o.contact });
+      const s = mem.get('ev_t') || {}; s[e.slug] = { code: r.code || r.ref, name: o.name, contact: o.contact, people: n, state: r.pending ? 'espera' : '' }; mem.set('ev_t', s); mem.set('ev_me', { name: o.name, contact: o.contact }); if (!ed) px('Lead', { content_name: e.slug, num_items: n });
       if ($('#reg') === box) { reg(e, false); box.scrollIntoView({ block: 'nearest' }); follow(e); }
     } catch { bad(t('enet')); }
   };
