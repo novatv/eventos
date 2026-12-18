@@ -134,38 +134,52 @@ async function openCam() {
 function closeCam() { on = false; const s = $('v').srcObject; if (s) s.getTracks().forEach(t => t.stop()); $('v').srcObject = null; $('cam').hidden = true; try { wake && wake.release(); } catch {} load(true); }
 async function awake() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && on) { awake(); $('v').play().catch(() => {}); } });
-function look() {
+const BD = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+async function look() {
   if (!on) return;
   const v = $('v');
   if ($('res').hidden && v.videoWidth) {
-    const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
-    cx.drawImage(v, 0, 0, cv.width, cv.height);
-    const q = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
-    if (q && q.data && !(q.data === last && Date.now() - lastAt < 4000)) read(q.data);
+    let t = '';
+    try {
+      if (BD) { const c = await BD.detect(v); t = c[0] && c[0].rawValue; }
+      else {
+        const side = Math.min(v.videoWidth, v.videoHeight) * 0.8, k = Math.min(1, 480 / side);
+        cv.width = cv.height = side * k;
+        cx.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, cv.width, cv.height);
+        const q = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+        t = q && q.data;
+      }
+    } catch {}
+    if (t && !(t === last && Date.now() - lastAt < 4000)) read(t);
   }
-  setTimeout(look, 110);
+  setTimeout(look, BD ? 40 : 60);
 }
 function show(cls, a, b, c, wait) {
   clearTimeout(auto); $('res').className = 'res ' + cls; $('r1').textContent = a; $('r2').textContent = b || ''; $('r3').textContent = c || ''; $('r4').hidden = !!wait; $('res').disabled = !!wait; $('res').hidden = false;
   if (!wait && navigator.vibrate) navigator.vibrate(cls === 'si' ? 80 : [80, 60, 80]);
-  if (cls === 'si') auto = setTimeout(next, 3000);
+  if (cls === 'si') auto = setTimeout(next, 1800);
 }
 function next() { clearTimeout(auto); lastAt = Date.now(); $('res').hidden = true; }
 async function read(data) {
   last = data;
   const m = /^DR-([0-9A-F]{16})$/.exec(data); if (!m) return show('no', 'No vale', '', 'Ese QR no es de nuestra lista.');
-  show('espera', 'Mirando…', '', '', true);
+  const g = G.find(x => x.code === m[1]);
+  if (g && g.in) return show('ya', 'Ya entró', g.name, (g.time ? 'A las ' + g.time + '. ' : '') + crew(g.people));
+  if (g) { show('si', 'Adelante', g.name, crew(g.people)); g.in = true; g.time = new Date().toTimeString().slice(0, 5); }
+  else show('espera', 'Mirando…', '', '', true);
   try {
     const r = await call({ do: 'scan', event: ev, code: m[1] });
-    if (r.ok) { show('si', 'Adelante', r.name, crew(r.people)); const g = G.find(x => x.code === m[1]); if (g) { g.in = true; g.time = new Date().toTimeString().slice(0, 5); } }
-    else if (r.error === 'ya') show('ya', 'Ya entró', r.name, (r.time ? 'A las ' + r.time + '. ' : '') + crew(r.people));
+    if (g && r.ok) return;
+    if (r.ok) return show('si', 'Adelante', r.name, crew(r.people));
+    if (g && r.error !== 'ya') g.in = false;
+    if (r.error === 'ya') show('ya', 'Ya entró', r.name, (r.time ? 'A las ' + r.time + '. ' : '') + crew(r.people));
     else if (r.error === 'otra') show('no', 'Otra fiesta', r.name, 'Es para ' + r.event);
     else if (r.error === 'pendiente') show('no', 'Sin aprobar', r.name, 'El organizador todavía no le ha dado el OK.');
     else if (r.error === 'rechazado') show('no', 'No aprobado', r.name, 'No está en la lista.');
     else if (r.error === 'no esta') show('no', 'No está', '', 'Este QR no está en la lista.');
     else if (r.error === 'clave') { closeCam(); next(); logout('La clave ha cambiado. Pide la nueva.'); }
     else throw 0;
-  } catch { show('no', 'Sin conexión', '', 'No sé si se ha guardado. Búscalo en la lista.'); }
+  } catch { if (!g) show('no', 'Sin conexión', '', 'No sé si se ha guardado. Búscalo en la lista.'); }
 }
 $('scan').onclick = openCam; $('camx').onclick = closeCam; $('res').onclick = next;
 setInterval(() => { if (pin && !$('app').hidden && !on && !document.hidden) load(true); }, 20000);
