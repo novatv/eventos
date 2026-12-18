@@ -6,6 +6,9 @@ const VAN_MIN = Infinity;               // el publico no ve cuanta gente va; un 
 
 const LG = (() => { const q = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('lang') || navigator.language || 'es').slice(0, 2).toLowerCase(); return q === 'es' ? 0 : q === 'nl' ? 2 : 1; })(), ES = LG === 0, LANG = ['es', 'en', 'nl'][LG], L = ['es-ES', 'en-GB', 'nl-NL'][LG];
 const TX = {
+  top: ['Top DJ', 'Top DJ', 'Top DJ'], toph: ['Top Reggaeton DJ Ámsterdam', 'Top Reggaeton DJ Amsterdam', 'Top Reggaeton DJ Amsterdam'], topi: ['Vota por tu DJ de reggaeton favorito de Ámsterdam. Un voto al día.', 'Vote for your favourite reggaeton DJ in Amsterdam. One vote a day.', 'Stem op je favoriete reggaeton DJ in Amsterdam. Eén stem per dag.'],
+  vote: ['Votar', 'Vote', 'Stem'], votes: ['votos', 'votes', 'stemmen'], voted: ['Hoy has votado por {d}. Vuelve mañana.', 'Today you voted for {d}. Come back tomorrow.', 'Vandaag heb je op {d} gestemd. Kom morgen terug.'], thx: ['¡Voto contado!', 'Vote counted!', 'Stem geteld!'],
+  sugh: ['¿Falta algún DJ?', 'Missing a DJ?', 'Mis je een DJ?'], sugn: ['Nombre del DJ', 'DJ name', 'Naam van de DJ'], sugi: ['Instagram (opcional)', 'Instagram (optional)', 'Instagram (optioneel)'], sugb: ['Proponer', 'Suggest', 'Voorstellen'], sugok: ['Gracias. Lo revisamos y lo añadimos.', 'Thanks. We will check and add them.', 'Bedankt. We bekijken het en voegen hem toe.'], nodj: ['Pronto, los primeros DJs.', 'DJs coming soon.', 'Binnenkort de eerste DJs.'],
   events: ['Eventos', 'Events', 'Evenementen'], nextp: ['Próxima fiesta', 'Next party', 'Volgend feest'], join: ['Apúntate gratis', 'Join the list', 'Gratis op de lijst'], soon: ['Fiestas de reggaeton y perreo en Ámsterdam. Apúntate gratis y entra con tu QR.', 'Reggaeton and perreo parties in Amsterdam. Join the list for free and get in with your QR.', 'Reggaeton- en perreofeesten in Amsterdam. Zet je gratis op de lijst en kom binnen met je QR.'], next: ['Próximos', 'Upcoming', 'Komend'], past: ['Pasados', 'Past', 'Geweest'], today: ['Hoy', 'Today', 'Vandaag'], tomorrow: ['Mañana', 'Tomorrow', 'Morgen'],
   none: ['No hay fiestas nuevas todavía', 'No new parties yet', 'Nog geen nieuwe feesten'], none2: ['Vuelve pronto: aquí salen las próximas.', 'Check back soon, the next ones show up here.', 'Kom snel terug, de volgende verschijnen hier.'], nopast: ['Aún no hay fiestas pasadas', 'No past parties yet', 'Nog geen eerdere feesten'],
   full: ['Lista completa', 'List full', 'Lijst vol'], closed: ['Lista cerrada', 'List closed', 'Lijst gesloten'], open: ['Lista abierta', 'List open', 'Lijst open'], in: ['Estás en la lista', 'You are on the list', 'Je staat op de lijst'],
@@ -14,7 +17,7 @@ const TX = {
   send: ['Apuntarme', 'Join the list', 'Zet me op de lijst'], sending: ['Apuntando…', 'Saving…', 'Bezig…'], show: ['Enseña este código en la puerta', 'Show this code at the door', 'Laat deze code zien bij de deur'], cap: ['Haz una captura para tenerlo aunque no haya internet.', 'Take a screenshot so you have it offline.', 'Maak een screenshot, dan heb je hem ook zonder internet.'],
   change: ['Cambiar mis datos', 'Change my details', 'Mijn gegevens wijzigen'], dl: ['Descargar QR', 'Download QR', 'QR downloaden'], other: ['Apuntar a otra persona', 'Add someone else', 'Iemand anders toevoegen'], person: ['persona', 'person', 'persoon'], persons: ['personas', 'people', 'personen'],
   tickets: ['Comprar entrada', 'Buy ticket', 'Ticket kopen'], pals: ['Trae {n} amigos y entras gratis', 'Bring {n} friends and get in free', 'Neem {n} vrienden mee en je komt gratis binnen'], palsok: ['¡Entras gratis! Tus amigos ya están en la lista', 'You get in free! Your friends are on the list', 'Jij komt gratis binnen! Je vrienden staan op de lijst'], palsn: ['Llevas {a} de {n}. Cuentan cuando se apuntan con tu enlace.', '{a} of {n} so far. They count when they sign up with your link.', '{a} van {n}. Ze tellen als ze zich aanmelden met jouw link.'], palsb: ['Invitar amigos', 'Invite friends', 'Vrienden uitnodigen'], palsm: ['Vente conmigo a {t}, apúntate gratis aquí:', 'Come with me to {t}, join the list for free here:', 'Ga mee naar {t}, zet je hier gratis op de lijst:'], tnew: ['¿No carga? Ábrelo aquí', 'Not loading? Open it here', 'Laadt het niet? Open het hier'], tclose: ['Cerrar', 'Close', 'Sluiten'], about: ['Sobre la fiesta', 'About the party', 'Over het feest'], djs: ['DJs', 'DJs', 'DJs'], where: ['Ver en el mapa', 'See on map', 'Bekijk op de kaart'], cal: ['Añadir al calendario', 'Add to calendar', 'Toevoegen aan agenda'], share: ['Compartir', 'Share', 'Delen'], copied: ['Enlace copiado', 'Link copied', 'Link gekopieerd'],
-  efull: ['La lista está completa. Todavía puedes comprar entrada.', 'The list is full. You can still buy a ticket.', 'De lijst is vol. Je kunt nog wel een ticket kopen.'], efull2: ['No queda sitio para tantas personas.', 'There is no room for that many people.', 'Er is geen plek voor zoveel mensen.'], eclosed: ['La lista de esta fiesta está cerrada.', 'The list for this party is closed.', 'De lijst voor dit feest is gesloten.'], over: ['Esta fiesta ya ha pasado.', 'This party is over.', 'Dit feest is al geweest.'],
+  efull: ['La lista está completa. Todavía puedes comprar entrada.', 'The list is full. You can still buy a ticket.', 'De lijst is vol. Je kunt nog wel een ticket kopen.'], efull2: ['No queda sitio para tantas personas.', 'There is no room for that many people.', 'Er is geen plek voor zoveel mensen.'], eclosed: ['La lista gratis ya está cerrada: cierra a las 19:00 el día de la fiesta. Todavía puedes comprar entrada.', 'The free list is closed: it closes at 19:00 on the day of the party. You can still buy a ticket.', 'De gratis lijst is gesloten: hij sluit om 19:00 op de dag van het feest. Je kunt nog wel een ticket kopen.'], over: ['Esta fiesta ya ha pasado.', 'This party is over.', 'Dit feest is al geweest.'],
   edata: ['Revisa el nombre y el número de WhatsApp.', 'Check your name and WhatsApp number.', 'Controleer je naam en WhatsApp-nummer.'], enet: ['No se ha podido guardar. Mira tu internet y prueba otra vez.', 'Could not save. Check your connection and try again.', 'Opslaan is niet gelukt. Check je internet en probeer het opnieuw.'],
   ask: ['Pide tu sitio. Cuando te lo aprobemos, tu código para la puerta sale aquí.', 'Request your spot. Once we approve it, your door code shows up here.', 'Vraag je plek aan. Zodra we je goedkeuren, verschijnt je code voor de deur hier.'], asend: ['Pedir sitio', 'Request a spot', 'Plek aanvragen'],
   wait: ['Solicitud enviada', 'Request sent', 'Aanvraag verstuurd'], wait2: ['Estamos revisando la lista. Tu código sale en esta página en cuanto te aprobemos.', 'We are going through the list. Your code shows up on this page as soon as you are approved.', 'We lopen de lijst door. Je code verschijnt op deze pagina zodra je bent goedgekeurd.'],
@@ -73,6 +76,10 @@ function cover(img, e) {
   (pics[k] = pics[k] || saved(k, () => api({ pub: 'cover', slug: e.slug }).then(r => r.ok && /^data:image\/jpeg;base64,/.test(r.data) ? r.data : Promise.reject()))).then(d => img.src = d).catch(() => { delete pics[k]; });
 }
 function paintCovers(list) { view.querySelectorAll('img[data-c]').forEach(i => { const e = list.find(x => x.slug === i.dataset.c); if (e) cover(i, e); }); }
+/* la lista gratis cierra el mismo día de la fiesta a las 19:00 (hora de Ámsterdam) */
+const CIERRE = '19:00';
+const amsNow = () => new Date().toLocaleString('sv', { timeZone: 'Europe/Amsterdam' }).replace(' ', 'T').slice(0, 16);
+const shut = e => e.state === 'cerrada' || amsNow() >= String(e.start).slice(0, 10) + 'T' + CIERRE;
 function tint(e) { document.body.classList.toggle('tinted', !!e); if (e) document.body.style.setProperty('--tint', /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : '#4a3a6a'); }
 function title(s) { document.title = [s, MARCA].filter(Boolean).join(' · ') ; }
 
@@ -101,6 +108,7 @@ function route() {
   document.querySelectorAll('dialog').forEach(d => d.remove());
   foot(); if (q.get('p') === 'app' && !INST) return getApp();
   if (q.get('p') === 'entrar') return enter(id);
+  if (q.get('p') === 'top') return topdj(id);
   if (q.get('p') === 'lista' && KEY) return approvals(id);
   if (q.get('m') && KEY) return q.get('m') === 'new' ? edit(null) : manage(q.get('m'), id);
   if (q.get('e') && /^[A-Za-z0-9]{10}$/.test(q.get('r') || '')) { const m = mem.get('ev_ref') || {}; m[q.get('e')] = q.get('r'); mem.set('ev_ref', m); }
@@ -179,7 +187,7 @@ function chips(e) {
   const mi = (mem.get('ev_t') || {})[e.slug];
   if (KEY && e.wait) c.push(`<span class="chip warn">${e.wait} por aprobar</span>`);
   if (mi && !mi.state) c.push(`<span class="chip on">${t('in')}</span>`); else if (mi && mi.state === 'espera') c.push(`<span class="chip warn">${t('wait')}</span>`);
-  else if (alive(e) && e.state !== 'oculta') c.push(e.state === 'cerrada' ? `<span class="chip off">${t('closed')}</span>` : e.full ? `<span class="chip off">${t('full')}</span>` : `<span class="chip live">${t('open')}</span>`);
+  else if (alive(e) && e.state !== 'oculta') c.push(shut(e) ? `<span class="chip off">${t('closed')}</span>` : e.full ? `<span class="chip off">${t('full')}</span>` : `<span class="chip live">${t('open')}</span>`);
   if (KEY || e.going >= VAN_MIN) c.push(`<span class="chip">${e.going}${KEY && e.cap ? ' de ' + esc(e.cap) : ''} ${t('going')}</span>`);
   return c.join('');
 }
@@ -258,7 +266,7 @@ function reg(e, again, fresh) {
     box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div><a class="btn full" style="margin-top:14px" download="QR ${esc(e.title)} - ${esc(mi.name)}.png" href="${card(e, mi)}">${t('dl')}</a><div class="links">${mi.contact ? `<button data-a="ed">${t('change')}</button>` : ''}<button data-a="new">${t('other')}</button></div>${pals(mi)}${buy}`;
     box.querySelectorAll('.links button').forEach(b => b.onclick = () => reg(e, true, b.dataset.a === 'new')); const iv = $('[data-inv]', box); if (iv) iv.onclick = () => invite(e, mi); return;
   }
-  if (e.state !== 'publicada') { box.innerHTML = `<p>${t('eclosed')}</p>${buy}`; return; }
+  if (e.state !== 'publicada' || shut(e)) { box.innerHTML = `<p>${t('eclosed')}</p>${buy}`; return; }
   if (e.full && !mi) { box.innerHTML = `<p>${t('efull')}</p>${buy}`; return; }
   const ed = !fresh && mi, me = fresh ? { contact: (mem.get('ev_me') || {}).contact } : mi || mem.get('ev_me') || {}; let n = ed ? mi.people : 1; const label = e.auto === 'si' ? t('send') : t('asend');
   box.innerHTML = `<form novalidate><p style="margin-bottom:14px">${e.auto === 'si' ? t('intro') : t('ask')}</p><label class="f">${t('name')}<input class="i" name="name" autocomplete="name" maxlength="60" required value="${esc(me.name)}"></label><label class="f">${t('contact')}${ed ? `<input class="i" name="contact" readonly value="${esc(me.contact)}">` : telBox(me.contact)}</label><div class="f" style="font-size:14px;margin-bottom:14px">${t('people')}<div class="step"><button type="button" aria-label="${t('less')}">−</button><output>${n}</output><button type="button" aria-label="${t('more')}">+</button></div></div><input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn full">${label}</button><p class="err" role="alert" hidden></p><p class="hint">${t('use')}</p></form>${buy}`;
@@ -438,3 +446,32 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 addEventListener('offline', () => toast(t('off')));
 const clock = () => $('#clock').textContent = now().slice(11) + ' Amsterdam'; clock(); setInterval(clock, 20000);
 if (tk) { history.replaceState(null, '', location.pathname); $('#newBtn').hidden = $('#okBtn').hidden = !KEY; personal(tk[1]); } else route();
+
+/* ---- Top Reggaeton DJ: ranking con votos (uno al día por móvil) y propuestas del público ---- */
+const DEV = mem.get('ev_dev') || (() => { const v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); mem.set('ev_dev', v); return v; })();
+async function topdj(id) {
+  title(t('toph')); document.querySelectorAll('.nav nav a').forEach(a => a.toggleAttribute('aria-current', a.id === 'topNav'));
+  view.className = 'wide'; view.innerHTML = '<div class="skel"></div>';
+  let r; try { r = await api({ pub: 'djs' }); } catch { r = null; } if (id !== run) return;
+  const hoy = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Amsterdam' }), ya = mem.get('ev_vote'), mio = ya && ya.d === hoy ? ya.dj : '';
+  const pinta = (djs, mio) => {
+    const max = Math.max(1, ...djs.map(x => x.votes));
+    view.innerHTML = `<section class="top"><p class="kick">${esc(t('top'))}</p><h1>${esc(t('toph'))}</h1><p class="sub">${esc(t('topi'))}</p>
+    ${mio ? `<p class="topya">${esc(t('voted').replace('{d}', mio))}</p>` : ''}
+    <ol class="rank">${djs.map((x, i) => `<li class="${i < 3 ? 'p' + (i + 1) : ''}${x.name === mio ? ' mine' : ''}"><span class="pos">${i + 1}</span>
+      ${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="ini">${esc(x.name.trim()[0] || '?')}</span>`}
+      <div class="who"><b>${esc(x.name)}</b>${x.ig ? `<a href="https://instagram.com/${encodeURIComponent(x.ig)}" target="_blank" rel="noopener">@${esc(x.ig)}</a>` : ''}<i style="width:${Math.round(x.votes / max * 100)}%"></i></div>
+      <span class="n">${x.votes}<small>${t('votes')}</small></span>
+      ${mio ? '' : `<button class="btn vbtn" data-v="${esc(x.name)}">${t('vote')}</button>`}</li>`).join('') || `<li class="none">${t('nodj')}</li>`}</ol>
+    <form class="sug"><h2>${t('sugh')}</h2><div class="row"><input name="n" maxlength="40" required placeholder="${esc(t('sugn'))}" aria-label="${esc(t('sugn'))}"><input name="i" maxlength="40" placeholder="${esc(t('sugi'))}" aria-label="${esc(t('sugi'))}"><button class="btn ghost">${t('sugb')}</button></div></form></section>`;
+    view.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
+      view.querySelectorAll('[data-v]').forEach(k => k.disabled = true);
+      let o; try { o = await api({ vote: b.dataset.v, dev: DEV }); } catch { o = null; }
+      if (o && (o.ok || o.error === 'ya')) { const dj = o.voted || b.dataset.v; mem.set('ev_vote', { d: hoy, dj }); if (o.ok) toast(t('thx')); px('Lead', { content_name: 'topdj' }); return pinta(o.djs || djs, dj); }
+      toast('Error'); view.querySelectorAll('[data-v]').forEach(k => k.disabled = false);
+    });
+    $('.sug', view).onsubmit = async ev => { ev.preventDefault(); const f = ev.target, b = $('button', f); b.disabled = true;
+      try { await api({ djsug: { name: f.n.value, ig: f.i.value } }); f.reset(); toast(t('sugok')); } catch { toast('Error'); } b.disabled = false; };
+  };
+  pinta(r && r.ok ? r.djs : [], mio);
+}
