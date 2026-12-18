@@ -8,7 +8,7 @@ const LG = (() => { const q = (new URLSearchParams(location.search).get('lang') 
 const TX = {
   top: ['Top DJ', 'Top DJ', 'Top DJ'], toph: ['Top Reggaeton DJ Ámsterdam', 'Top Reggaeton DJ Amsterdam', 'Top Reggaeton DJ Amsterdam'], topi: ['Vota por tu DJ de reggaeton favorito de Ámsterdam. Un voto al día.', 'Vote for your favourite reggaeton DJ in Amsterdam. One vote a day.', 'Stem op je favoriete reggaeton DJ in Amsterdam. Eén stem per dag.'],
   vote: ['Votar', 'Vote', 'Stem'], votes: ['votos', 'votes', 'stemmen'], voted: ['Hoy has votado por {d}. Vuelve mañana.', 'Today you voted for {d}. Come back tomorrow.', 'Vandaag heb je op {d} gestemd. Kom morgen terug.'], thx: ['¡Voto contado!', 'Vote counted!', 'Stem geteld!'],
-  sugh: ['¿Falta algún DJ?', 'Missing a DJ?', 'Mis je een DJ?'], sugn: ['Nombre del DJ', 'DJ name', 'Naam van de DJ'], sugi: ['Instagram (opcional)', 'Instagram (optional)', 'Instagram (optioneel)'], sugb: ['Proponer', 'Suggest', 'Voorstellen'], sugok: ['Gracias. Lo revisamos y lo añadimos.', 'Thanks. We will check and add them.', 'Bedankt. We bekijken het en voegen hem toe.'], nodj: ['Pronto, los primeros DJs.', 'DJs coming soon.', 'Binnenkort de eerste DJs.'],
+  sugh: ['¿Falta algún DJ?', 'Missing a DJ?', 'Mis je een DJ?'], sugn: ['Nombre del DJ', 'DJ name', 'Naam van de DJ'], sugi: ['Instagram (opcional)', 'Instagram (optional)', 'Instagram (optioneel)'], sugb: ['Proponer', 'Suggest', 'Voorstellen'], sugc: ['País', 'Country', 'Land'], sugp: ['Foto (opcional)', 'Photo (optional)', 'Foto (optioneel)'], sugpx: ['Foto lista', 'Photo ready', 'Foto klaar'], sugok: ['Gracias. Lo revisamos y lo añadimos.', 'Thanks. We will check and add them.', 'Bedankt. We bekijken het en voegen hem toe.'], nodj: ['Pronto, los primeros DJs.', 'DJs coming soon.', 'Binnenkort de eerste DJs.'],
   events: ['Eventos', 'Events', 'Evenementen'], nextp: ['Próxima fiesta', 'Next party', 'Volgend feest'], join: ['Apúntate gratis', 'Join the list', 'Gratis op de lijst'], soon: ['Fiestas de reggaeton y perreo en Ámsterdam. Apúntate gratis y entra con tu QR.', 'Reggaeton and perreo parties in Amsterdam. Join the list for free and get in with your QR.', 'Reggaeton- en perreofeesten in Amsterdam. Zet je gratis op de lijst en kom binnen met je QR.'], next: ['Próximos', 'Upcoming', 'Komend'], past: ['Pasados', 'Past', 'Geweest'], today: ['Hoy', 'Today', 'Vandaag'], tomorrow: ['Mañana', 'Tomorrow', 'Morgen'],
   none: ['No hay fiestas nuevas todavía', 'No new parties yet', 'Nog geen nieuwe feesten'], none2: ['Vuelve pronto: aquí salen las próximas.', 'Check back soon, the next ones show up here.', 'Kom snel terug, de volgende verschijnen hier.'], nopast: ['Aún no hay fiestas pasadas', 'No past parties yet', 'Nog geen eerdere feesten'],
   full: ['Lista completa', 'List full', 'Lijst vol'], closed: ['Lista cerrada', 'List closed', 'Lijst gesloten'], open: ['Lista abierta', 'List open', 'Lijst open'], in: ['Estás en la lista', 'You are on the list', 'Je staat op de lijst'],
@@ -450,7 +450,12 @@ if (tk) { history.replaceState(null, '', location.pathname); $('#newBtn').hidden
 /* ---- Top Reggaeton DJ: ranking con votos (uno al día por móvil) y propuestas del público ---- */
 const DEV = mem.get('ev_dev') || (() => { const v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); mem.set('ev_dev', v); return v; })();
 const FLAGS = { 'casanova': '🇻🇪', 'caribbean jay': '🇻🇪', 'diego alviarez': '🇻🇪', 'guiz': '🇧🇷' };
-const flag = n => { const f = FLAGS[String(n).trim().toLowerCase()]; return f ? ` <span class="flag" aria-hidden="true">${f}</span>` : ''; };
+const PAISES = ['VE', 'CO', 'DO', 'PR', 'CU', 'MX', 'PA', 'PE', 'EC', 'AR', 'CL', 'BR', 'ES', 'NL', 'SR', 'CW', 'US', 'GB', 'MA', 'TR'];
+const emoji = c => /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0))) : '';
+const paisN = c => { try { return new Intl.DisplayNames([LANG], { type: 'region' }).of(c); } catch { return c; } };
+const flag = (n, c) => { const f = emoji(c) || FLAGS[String(n).trim().toLowerCase()]; return f ? ` <span class="flag" aria-hidden="true">${f}</span>` : ''; };
+/* foto del DJ: recorte cuadrado de 160 px en JPEG, cabe en una celda de la hoja */
+const mini = file => new Promise((ok, ko) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const z = Math.min(im.width, im.height), c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(im, (im.width - z) / 2, (im.height - z) / 2, z, z, 0, 0, 160, 160); URL.revokeObjectURL(u); let q = .8, d = c.toDataURL('image/jpeg', q); while (d.length > 38000 && q > .3) d = c.toDataURL('image/jpeg', q -= .15); ok(d); }; im.onerror = ko; im.src = u; });
 async function topdj(id) {
   title(t('toph')); document.querySelectorAll('.nav nav a').forEach(a => a.toggleAttribute('aria-current', a.id === 'topNav'));
   view.className = 'wide'; view.innerHTML = '<div class="skel"></div>';
@@ -462,18 +467,20 @@ async function topdj(id) {
     ${mio ? `<p class="topya">${esc(t('voted').replace('{d}', mio))}</p>` : ''}
     <ol class="rank">${djs.map((x, i) => `<li class="${i < 3 ? 'p' + (i + 1) : ''}${x.name === mio ? ' mine' : ''}"><span class="pos">${i + 1}</span>
       ${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="ini">${esc(x.name.trim()[0] || '?')}</span>`}
-      <div class="who"><b>${esc(x.name)}${flag(x.name)}</b>${x.ig ? `<a href="https://instagram.com/${encodeURIComponent(x.ig)}" target="_blank" rel="noopener">@${esc(x.ig)}</a>` : ''}<i style="width:${Math.round(x.votes / max * 100)}%"></i></div>
+      <div class="who"><b>${esc(x.name)}${flag(x.name, x.country)}</b>${x.ig ? `<a href="https://instagram.com/${encodeURIComponent(x.ig)}" target="_blank" rel="noopener">@${esc(x.ig)}</a>` : ''}<i style="width:${Math.round(x.votes / max * 100)}%"></i></div>
       <span class="n">${x.votes}<small>${t('votes')}</small></span>
       ${mio ? '' : `<button class="btn vbtn" data-v="${esc(x.name)}">${t('vote')}</button>`}</li>`).join('') || `<li class="none">${t('nodj')}</li>`}</ol>
-    <form class="sug"><h2>${t('sugh')}</h2><div class="row"><input name="n" maxlength="40" required placeholder="${esc(t('sugn'))}" aria-label="${esc(t('sugn'))}"><input name="i" maxlength="40" placeholder="${esc(t('sugi'))}" aria-label="${esc(t('sugi'))}"><button class="btn ghost">${t('sugb')}</button></div></form></section>`;
+    <form class="sug"><h2>${t('sugh')}</h2><div class="row"><input name="n" maxlength="40" required placeholder="${esc(t('sugn'))}" aria-label="${esc(t('sugn'))}"><input name="i" maxlength="40" placeholder="${esc(t('sugi'))}" aria-label="${esc(t('sugi'))}"><select name="c" required aria-label="${esc(t('sugc'))}"><option value="">${esc(t('sugc'))}</option>${PAISES.map(c => [c, paisN(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}">${emoji(c)} ${esc(n)}</option>`).join('')}</select><label class="foto"><input type="file" name="p" accept="image/*" hidden><span>📷 ${t('sugp')}</span></label><button class="btn ghost">${t('sugb')}</button></div></form></section>`;
     view.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
       view.querySelectorAll('[data-v]').forEach(k => k.disabled = true);
       let o; try { o = await api({ vote: b.dataset.v, dev: DEV }); } catch { o = null; }
       if (o && (o.ok || o.error === 'ya')) { const dj = o.voted || b.dataset.v; mem.set('ev_vote', { d: hoy, dj }); if (o.ok) toast(t('thx')); px('Lead', { content_name: 'topdj' }); return pinta(o.djs || djs, dj); }
       toast('Error'); view.querySelectorAll('[data-v]').forEach(k => k.disabled = false);
     });
+    let foto = '';
+    $('.sug [name=p]', view).onchange = async ev => { const fl = ev.target.files[0], sp = $('.sug .foto span', view); foto = ''; if (!fl) return; try { foto = await mini(fl); sp.textContent = '✓ ' + t('sugpx'); } catch { sp.textContent = '📷 ' + t('sugp'); toast('Error'); } };
     $('.sug', view).onsubmit = async ev => { ev.preventDefault(); const f = ev.target, b = $('button', f); b.disabled = true;
-      try { await api({ djsug: { name: f.n.value, ig: f.i.value } }); f.reset(); toast(t('sugok')); } catch { toast('Error'); } b.disabled = false; };
+      try { await api({ djsug: { name: f.n.value, ig: f.i.value, country: f.c.value, photo: foto } }); f.reset(); foto = ''; $('.sug .foto span', view).textContent = '📷 ' + t('sugp'); toast(t('sugok')); } catch { toast('Error'); } b.disabled = false; };
   };
   pinta(r && r.ok ? r.djs : [], mio);
 }

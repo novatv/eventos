@@ -1,5 +1,5 @@
 /* Guarda la web para abrirla sin internet. Con internet siempre usa lo ultimo. */
-const C = 'eventos-14', BASE = ['./', 'style.css', 'app.js', 'qrcode.js', 'fonts/instrument.woff2', 'icon-192.png', 'manifest.webmanifest'];
+const C = 'eventos-15', BASE = ['./', 'style.css', 'app.js', 'qrcode.js', 'fonts/instrument.woff2', 'icon-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('eventos-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
