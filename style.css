@@ -175,3 +175,27 @@ dialog h2{font-size:20px;margin-bottom:14px}
 @media(max-width:430px){.nav .in:has(#newBtn:not([hidden])) nav{display:none}}
 
 .tel{display:flex;gap:8px}.tel select.i{width:auto;flex:none}.tel input.i{min-width:0;flex:1}
+/* ---- portada llamativa (18-12-2026) ---- */
+:root{--acc:#ff2d87}
+.nav nav a.name{color:var(--text);font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand svg{fill:var(--acc)}
+.tag{color:var(--soft);font-size:17px;max-width:46ch;margin:6px 0 22px}
+.hero{position:relative;display:grid;grid-template-columns:1fr 230px;gap:26px;align-items:center;padding:28px;margin-bottom:46px;border-radius:22px;overflow:hidden;text-decoration:none;isolation:isolate;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 30px 80px -30px color-mix(in srgb,var(--c) 60%,transparent)}
+.hero .hbg{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(40px) saturate(1.4) brightness(.45);z-index:-1;transform:scale(1.1)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,9,12,.85),rgba(10,9,12,.25))}
+.hero .kick{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);background:rgba(0,0,0,.45);padding:5px 10px;border-radius:999px}
+.hero h2{font-size:clamp(30px,5vw,50px);line-height:1.02;font-weight:800;letter-spacing:-.025em;margin:14px 0 10px}
+.hwhen{color:var(--soft);font-size:17px;margin-bottom:12px}
+.hcta{margin-top:20px;background:var(--acc);color:#fff;box-shadow:0 10px 30px -8px color-mix(in srgb,var(--acc) 70%,transparent);font-weight:700;padding:0 24px;min-height:50px;display:inline-flex;align-items:center;border-radius:999px;font-size:17px;transition:transform .2s ease}
+.hero:hover .hcta{transform:translateY(-2px)}
+.hpost{width:230px;aspect-ratio:4/5;object-fit:cover;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.6);transform:rotate(2deg);transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.hero:hover .hpost{transform:rotate(0) scale(1.02)}
+h1{font-size:28px}
+.card{position:relative;border-color:color-mix(in srgb,var(--c,#fff) 22%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c,#000) 14%,var(--card)),var(--card) 60%);transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+@media(hover:hover){.card:hover{border-color:color-mix(in srgb,var(--c,#fff) 60%,transparent);transform:translateY(-2px);box-shadow:0 18px 40px -18px color-mix(in srgb,var(--c,#000) 70%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c,#000) 22%,var(--card)),var(--card) 60%)}}
+.card h2{font-size:22px;font-weight:700}
+.card .thumb{width:132px;height:132px;border-radius:12px;object-fit:cover;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.chip:not(.off)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:7px;vertical-align:1px;box-shadow:0 0 0 0 rgba(56,210,124,.7);animation:latido 1.8s ease-out infinite}
+@keyframes latido{0%{box-shadow:0 0 0 0 rgba(56,210,124,.7)}70%{box-shadow:0 0 0 7px rgba(56,210,124,0)}100%{box-shadow:0 0 0 0 rgba(56,210,124,0)}}
+@media(max-width:640px){.hero{grid-template-columns:1fr;padding:20px;gap:18px}.hpost{order:-1;width:100%;max-height:340px;transform:none}.hero:hover .hpost{transform:none}.card .thumb{width:104px;height:104px}}
+@media(prefers-reduced-motion:reduce){.chip::before{animation:none!important}.hpost,.hcta,.card{transition:none!important;transform:none!important}}
