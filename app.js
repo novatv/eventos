@@ -218,7 +218,7 @@ function drawParty(e) {
   paintCovers([e]); reg(e, false); follow(e);
   $('#cal').onclick = () => ics(e); $('#share').onclick = () => share(e);
 }
-const link = e => location.origin + location.pathname + '?e=' + e.slug;
+const link = e => location.origin + '/fiesta/' + e.slug + '/';
 async function share(e) { const u = link(e); if (APP) return APP.share(e.title + '\n' + u); if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: e.title, url: u }); } catch {} return; } copy(u); }
 async function copy(u) { if (APP) { APP.copy(u); return toast(t('copied')); } try { await navigator.clipboard.writeText(u); toast(t('copied')); } catch { prompt('', u); } }
 function save(name, type, body) {
@@ -245,7 +245,7 @@ function pals(mi) {
   if (!mi.inv) return ''; const need = mi.need || 3, fr = Math.min(mi.fr || 0, need), ok = fr >= need;
   return `<div class="pals${ok ? ' won' : ''}"><b>${ok ? t('palsok') : t('pals').replace('{n}', need)}</b><div class="pbar">${Array.from({ length: need }, (_, i) => `<i${i < fr ? ' class="on"' : ''}></i>`).join('')}</div><p>${t('palsn').replace('{a}', fr).replace('{n}', need)}</p>${ok ? '' : `<button class="btn full" data-inv>${t('palsb')}</button>`}</div>`;
 }
-async function invite(e, mi) { const u = link(e) + '&r=' + mi.inv, m = t('palsm').replace('{t}', e.title); if (APP) return APP.share(m + '\n' + u); if (navigator.share) { try { await navigator.share({ title: e.title, text: m, url: u }); } catch {} return; } copy(u); }
+async function invite(e, mi) { const u = link(e) + '?r=' + mi.inv, m = t('palsm').replace('{t}', e.title); if (APP) return APP.share(m + '\n' + u); if (navigator.share) { try { await navigator.share({ title: e.title, text: m, url: u }); } catch {} return; } copy(u); }
 function reg(e, again, fresh) {
   const box = $('#reg'), all = mem.get('ev_t') || {}, mi = all[e.slug], buy = /^https:\/\//.test(e.tickets) ? `<a class="btn ghost full" style="margin-top:10px" href="${esc(e.tickets)}" target="_blank" rel="noopener" data-buy>${t('tickets')}</a>` : '';
   if (!alive(e)) { box.innerHTML = `<p>${t('over')}</p>`; return; }

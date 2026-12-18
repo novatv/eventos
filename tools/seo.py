@@ -18,7 +18,22 @@ def eventos():
     req = urllib.request.Request(API, data=b'{"pub":"events"}', headers={'Content-Type': 'text/plain'})
     d = json.load(urllib.request.urlopen(req, timeout=60))
     if not d.get('ok'): raise SystemExit('API: ' + str(d))
-    return [e for e in d['events'] if e.get('state') != 'oculta' and e.get('slug')]
+    evs = [e for e in d['events'] if e.get('state') != 'oculta' and e.get('slug')]
+    for e in evs: e['cover'] = portada(e)
+    return evs
+
+
+def portada(e):
+    # los carteles subidos desde el panel viven en el servidor (base64); se guardan como archivo para que WhatsApp/Instagram los vean
+    c = str(e.get('cover') or '')
+    if not c.startswith('v'): return c
+    f = RAIZ / 'covers' / f"{e['slug']}-{c}.jpg"
+    if not f.exists():
+        req = urllib.request.Request(API, data=json.dumps({'pub': 'cover', 'slug': e['slug']}).encode(), headers={'Content-Type': 'text/plain'})
+        d = json.load(urllib.request.urlopen(req, timeout=60))
+        if not (d.get('ok') and str(d.get('data', '')).startswith('data:image/jpeg;base64,')): return ''
+        import base64; f.write_bytes(base64.b64decode(d['data'].split(',', 1)[1]))
+    return f'covers/{f.name}'
 
 
 def iso(s): return datetime.datetime.fromisoformat(s).replace(tzinfo=AMS).isoformat()
@@ -54,12 +69,13 @@ def pagina(e):
 <title>{e_(tit)} | {MARCA}</title><meta name="description" content="{e_(desc[:160])}"><link rel="canonical" href="{url}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{MARCA}"><meta property="og:title" content="{e_(tit)}"><meta property="og:description" content="{e_(desc[:200])}"><meta property="og:image" content="{e_(img)}"><meta property="og:url" content="{url}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/style.css"><meta name="theme-color" content="#0c0c0d">
+<script>if(/[?&]r=/.test(location.search))location.replace('/?e={e_(e['slug'])}&'+location.search.slice(1))</script>
 <script type="application/ld+json">{ld(e, url)}</script>
 <script type="application/ld+json">{json.dumps({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'Fiestas de reggaeton en Ámsterdam', 'item': SITIO}, {'@type': 'ListItem', 'position': 2, 'name': e['title'], 'item': url}]}, ensure_ascii=False)}</script>
 </head><body>
 <header class="nav"><div class="in"><nav><a href="/" class="name">{MARCA}</a></nav></div></header>
 <main class="seo-ev" style="max-width:640px;margin:0 auto;padding:24px 16px 60px">
-{f'<img src="/{e_(e["cover"])}" alt="Flyer de {e_(e["title"])}" width="1080" height="1920" style="width:100%;height:auto;border-radius:16px;margin-bottom:18px">' if e.get('cover') else ''}
+{f'<img src="/{e_(e["cover"])}" alt="Flyer de {e_(e["title"])}" width="864" height="1080" style="width:100%;height:auto;border-radius:16px;margin-bottom:18px">' if e.get('cover') else ''}
 <h1>{e_(e['title'])}</h1>
 <p><b>{e_(fecha(e['start']).capitalize())}, {d0:%H:%M}–{d1:%H:%M}</b></p>
 <p>{e_(e['place'])}, {e_(e.get('address'))}</p>
