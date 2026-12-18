@@ -20,7 +20,7 @@ const TX = {
   wait: ['Solicitud enviada', 'Request sent'], wait2: ['Estamos revisando la lista. Tu código sale en esta página en cuanto te aprobemos.', 'We are going through the list. Your code shows up on this page as soon as you are approved.'],
   no: ['Esta vez no hay sitio en la lista', 'No room on the list this time'], no2: ['Todavía puedes comprar entrada.', 'You can still buy a ticket.'],
   erep: ['Ese contacto ya está apuntado. Si has perdido tu código, escríbenos y te lo mandamos.', 'That contact is already signed up. If you lost your code, message us and we will send it.'], badlink: ['Ese enlace ya no vale', 'That link no longer works'],
-  get: ['Descargar la app', 'Get the app'], org: ['Soy el organizador', 'I am the organiser'], off: ['Sin internet. Ves lo último que se guardó.', 'You are offline. Showing the last saved version.'],
+  get: ['Descargar la app', 'Get the app'], org: ['Panel privado', 'Private panel'], off: ['Sin internet. Ves lo último que se guardó.', 'You are offline. Showing the last saved version.'],
   app1: ['Tus fiestas y tu código, siempre en el móvil', 'Your parties and your code, always on your phone'], app2: ['Se abre aunque no haya internet, para enseñar tu código en la puerta.', 'It opens without internet, so you can always show your code at the door.'],
   apk: ['Descargar para Android', 'Download for Android'], apk2: ['Abre el archivo descargado y acepta instalarlo. Android lo pregunta porque no viene de Google Play.', 'Open the downloaded file and accept the install. Android asks because it does not come from Google Play.'],
   ios: ['En iPhone', 'On iPhone'], ios2: ['Abre esta página en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Después pide sitio desde la app, para que tu código se quede ahí.', 'Open this page in Safari, tap Share, then “Add to Home Screen”. Then request your spot from the app, so your code stays there.'],
@@ -104,8 +104,19 @@ function getApp() {
 /* el organizador entra leyendo el codigo «Conectar la app» de su panel */
 async function enter(id) {
   title('Organizador'); if (KEY) return go('?p=lista', true);
-  view.innerHTML = `<div class="getapp"><h1>Entrar como organizador</h1><p>En otra pantalla, abre tu panel, pulsa «Conectar la app» y apunta al código.</p><div class="cam"><video muted playsinline></video></div><p class="err" role="alert" hidden></p><button class="btn">Abrir la cámara</button></div>`;
-  const v = $('video', view), b = $('.btn', view), err = $('.err', view), bad = m => { err.textContent = m; err.hidden = false; b.hidden = false; b.disabled = false; };
+  view.innerHTML = `<div class="getapp"><h1>Panel privado</h1><p>Solo para el organizador. Entra con tu contraseña.</p><form id="lg" autocomplete="on"><input type="text" name="username" value="organizador" autocomplete="username" hidden><label class="f">Contraseña<input class="i" type="password" name="pw" autocomplete="current-password" required minlength="8"></label><p class="err" role="alert" hidden></p><button class="btn full">Entrar</button></form><p class="hint" style="margin-top:26px">O con el código «Conectar la app» de tu panel de Google:</p><div class="cam"><video muted playsinline></video></div><p class="err" role="alert" hidden></p><button class="btn ghost" id="camb">Abrir la cámara</button></div>`;
+  const lg = $('#lg'), le = $('.err', lg);
+  lg.onsubmit = async ev => {
+    ev.preventDefault(); const bt = $('button', lg); bt.disabled = true; le.hidden = true;
+    try {
+      const r = await api({ login: lg.pw.value });
+      if (id !== run) return;
+      if (r.ok && /^[0-9a-f]{32}$/i.test(r.key)) { mem.set('ev_key', KEY = r.key); go('?p=lista', true); toast('Dentro'); return; }
+      le.textContent = r.error === 'espera' ? 'Demasiados intentos. Espera 15 minutos.' : r.error === 'sin clave' ? 'El panel aún no tiene contraseña.' : 'Contraseña incorrecta.';
+    } catch { le.textContent = 'Sin conexión. Prueba otra vez.'; }
+    le.hidden = false; bt.disabled = false;
+  };
+  const v = $('video', view), b = $('#camb'), err = $('.cam + .err', view), bad = m => { err.textContent = m; err.hidden = false; b.hidden = false; b.disabled = false; };
   b.onclick = async () => {
     b.disabled = true; err.hidden = true; let st;
     const stop = () => st && st.getTracks().forEach(x => x.stop());
