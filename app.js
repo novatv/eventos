@@ -4,30 +4,30 @@ const MARCA = 'Fiesta y Perreo';
 const API = 'https://script.google.com/macros/s/AKfycbxdINsl_jki9W-S4Poqc4QwKYZePbRM4VitIfh5ojUYjz_Jb1cX12OHZ9Lg0VIiARRqLQ/exec';
 const VAN_MIN = Infinity;               // el publico no ve cuanta gente va; un numero (30) lo ensena a partir de ahi
 
-const ES = (new URLSearchParams(location.search).get('lang') || navigator.language || 'es').slice(0, 2) === 'es', L = ES ? 'es-ES' : 'en-GB';
+const LG = (() => { const q = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('lang') || navigator.language || 'es').slice(0, 2).toLowerCase(); return q === 'es' ? 0 : q === 'nl' ? 2 : 1; })(), ES = LG === 0, LANG = ['es', 'en', 'nl'][LG], L = ['es-ES', 'en-GB', 'nl-NL'][LG];
 const TX = {
-  events: ['Eventos', 'Events'], nextp: ['Próxima fiesta', 'Next party'], join: ['Apúntate gratis', 'Join the list'], soon: ['Fiestas de reggaeton y perreo en Ámsterdam. Apúntate gratis y entra con tu QR.', 'Reggaeton and perreo parties in Amsterdam. Join the list for free and get in with your QR.'], next: ['Próximos', 'Upcoming'], past: ['Pasados', 'Past'], today: ['Hoy', 'Today'], tomorrow: ['Mañana', 'Tomorrow'],
-  none: ['No hay fiestas nuevas todavía', 'No new parties yet'], none2: ['Vuelve pronto: aquí salen las próximas.', 'Check back soon, the next ones show up here.'], nopast: ['Aún no hay fiestas pasadas', 'No past parties yet'],
-  full: ['Lista completa', 'List full'], closed: ['Lista cerrada', 'List closed'], open: ['Lista abierta', 'List open'], in: ['Estás en la lista', 'You are on the list'],
-  going: ['van', 'going'], list: ['Lista de invitados', 'Guest list'], intro: ['Apúntate y recibe tu código para la puerta.', 'Sign up and get your code for the door.'],
-  name: ['Nombre y apellido', 'Full name'], contact: ['WhatsApp, ahí te mandamos el QR', 'WhatsApp, we send your QR there'], people: ['Cuántos sois, contándote a ti', 'How many, including you'],
-  send: ['Apuntarme', 'Join the list'], sending: ['Apuntando…', 'Saving…'], show: ['Enseña este código en la puerta', 'Show this code at the door'], cap: ['Haz una captura para tenerlo aunque no haya internet.', 'Take a screenshot so you have it offline.'],
-  change: ['Cambiar mis datos', 'Change my details'], dl: ['Descargar QR', 'Download QR'], other: ['Apuntar a otra persona', 'Add someone else'], person: ['persona', 'person'], persons: ['personas', 'people'],
-  tickets: ['Comprar entrada', 'Buy ticket'], about: ['Sobre la fiesta', 'About the party'], djs: ['DJs', 'DJs'], where: ['Ver en el mapa', 'See on map'], cal: ['Añadir al calendario', 'Add to calendar'], share: ['Compartir', 'Share'], copied: ['Enlace copiado', 'Link copied'],
-  efull: ['La lista está completa. Todavía puedes comprar entrada.', 'The list is full. You can still buy a ticket.'], efull2: ['No queda sitio para tantas personas.', 'There is no room for that many people.'], eclosed: ['La lista de esta fiesta está cerrada.', 'The list for this party is closed.'], over: ['Esta fiesta ya ha pasado.', 'This party is over.'],
-  edata: ['Revisa el nombre y el número de WhatsApp.', 'Check your name and WhatsApp number.'], enet: ['No se ha podido guardar. Mira tu internet y prueba otra vez.', 'Could not save. Check your connection and try again.'],
-  ask: ['Pide tu sitio. Cuando te lo aprobemos, tu código para la puerta sale aquí.', 'Request your spot. Once we approve it, your door code shows up here.'], asend: ['Pedir sitio', 'Request a spot'],
-  wait: ['Solicitud enviada', 'Request sent'], wait2: ['Estamos revisando la lista. Tu código sale en esta página en cuanto te aprobemos.', 'We are going through the list. Your code shows up on this page as soon as you are approved.'],
-  no: ['Esta vez no hay sitio en la lista', 'No room on the list this time'], no2: ['Todavía puedes comprar entrada.', 'You can still buy a ticket.'],
-  erep: ['Ese contacto ya está apuntado. Si has perdido tu código, escríbenos y te lo mandamos.', 'That contact is already signed up. If you lost your code, message us and we will send it.'], badlink: ['Ese enlace ya no vale', 'That link no longer works'],
-  get: ['Descargar la app', 'Get the app'], org: ['Panel privado', 'Private panel'], off: ['Sin internet. Ves lo último que se guardó.', 'You are offline. Showing the last saved version.'],
-  app1: ['Tus fiestas y tu código, siempre en el móvil', 'Your parties and your code, always on your phone'], app2: ['Se abre aunque no haya internet, para enseñar tu código en la puerta.', 'It opens without internet, so you can always show your code at the door.'],
-  apk: ['Descargar para Android', 'Download for Android'], apk2: ['Abre el archivo descargado y acepta instalarlo. Android lo pregunta porque no viene de Google Play.', 'Open the downloaded file and accept the install. Android asks because it does not come from Google Play.'],
-  ios: ['En iPhone', 'On iPhone'], ios2: ['Abre esta página en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Después pide sitio desde la app, para que tu código se quede ahí.', 'Open this page in Safari, tap Share, then “Add to Home Screen”. Then request your spot from the app, so your code stays there.'],
-  load: ['No se han podido cargar las fiestas', 'Could not load the parties'], retry: ['Probar otra vez', 'Try again'], nf: ['Esta fiesta no existe', 'This party does not exist'], back: ['Ver todas las fiestas', 'See all parties'],
-  use: ['Tu contacto solo se usa para la lista de esta fiesta.', 'Your contact is only used for this guest list.'], less: ['Menos', 'Fewer'], more: ['Más', 'More']
+  events: ['Eventos', 'Events', 'Evenementen'], nextp: ['Próxima fiesta', 'Next party', 'Volgend feest'], join: ['Apúntate gratis', 'Join the list', 'Gratis op de lijst'], soon: ['Fiestas de reggaeton y perreo en Ámsterdam. Apúntate gratis y entra con tu QR.', 'Reggaeton and perreo parties in Amsterdam. Join the list for free and get in with your QR.', 'Reggaeton- en perreofeesten in Amsterdam. Zet je gratis op de lijst en kom binnen met je QR.'], next: ['Próximos', 'Upcoming', 'Komend'], past: ['Pasados', 'Past', 'Geweest'], today: ['Hoy', 'Today', 'Vandaag'], tomorrow: ['Mañana', 'Tomorrow', 'Morgen'],
+  none: ['No hay fiestas nuevas todavía', 'No new parties yet', 'Nog geen nieuwe feesten'], none2: ['Vuelve pronto: aquí salen las próximas.', 'Check back soon, the next ones show up here.', 'Kom snel terug, de volgende verschijnen hier.'], nopast: ['Aún no hay fiestas pasadas', 'No past parties yet', 'Nog geen eerdere feesten'],
+  full: ['Lista completa', 'List full', 'Lijst vol'], closed: ['Lista cerrada', 'List closed', 'Lijst gesloten'], open: ['Lista abierta', 'List open', 'Lijst open'], in: ['Estás en la lista', 'You are on the list', 'Je staat op de lijst'],
+  going: ['van', 'going', 'gaan'], list: ['Lista de invitados', 'Guest list', 'Gastenlijst'], intro: ['Apúntate y recibe tu código para la puerta.', 'Sign up and get your code for the door.', 'Zet je op de lijst en krijg je code voor de deur.'],
+  name: ['Nombre y apellido', 'Full name', 'Voor- en achternaam'], contact: ['WhatsApp, ahí te mandamos el QR', 'WhatsApp, we send your QR there', 'WhatsApp, daar sturen we je QR naartoe'], people: ['Cuántos sois, contándote a ti', 'How many, including you', 'Met hoeveel, jij meegeteld'],
+  send: ['Apuntarme', 'Join the list', 'Zet me op de lijst'], sending: ['Apuntando…', 'Saving…', 'Bezig…'], show: ['Enseña este código en la puerta', 'Show this code at the door', 'Laat deze code zien bij de deur'], cap: ['Haz una captura para tenerlo aunque no haya internet.', 'Take a screenshot so you have it offline.', 'Maak een screenshot, dan heb je hem ook zonder internet.'],
+  change: ['Cambiar mis datos', 'Change my details', 'Mijn gegevens wijzigen'], dl: ['Descargar QR', 'Download QR', 'QR downloaden'], other: ['Apuntar a otra persona', 'Add someone else', 'Iemand anders toevoegen'], person: ['persona', 'person', 'persoon'], persons: ['personas', 'people', 'personen'],
+  tickets: ['Comprar entrada', 'Buy ticket', 'Ticket kopen'], pals: ['Trae {n} amigos y entras gratis', 'Bring {n} friends and get in free', 'Neem {n} vrienden mee en je komt gratis binnen'], palsok: ['¡Entras gratis! Tus amigos ya están en la lista', 'You get in free! Your friends are on the list', 'Jij komt gratis binnen! Je vrienden staan op de lijst'], palsn: ['Llevas {a} de {n}. Cuentan cuando se apuntan con tu enlace.', '{a} of {n} so far. They count when they sign up with your link.', '{a} van {n}. Ze tellen als ze zich aanmelden met jouw link.'], palsb: ['Invitar amigos', 'Invite friends', 'Vrienden uitnodigen'], palsm: ['Vente conmigo a {t}, apúntate gratis aquí:', 'Come with me to {t}, join the list for free here:', 'Ga mee naar {t}, zet je hier gratis op de lijst:'], tnew: ['¿No carga? Ábrelo aquí', 'Not loading? Open it here', 'Laadt het niet? Open het hier'], tclose: ['Cerrar', 'Close', 'Sluiten'], about: ['Sobre la fiesta', 'About the party', 'Over het feest'], djs: ['DJs', 'DJs', 'DJs'], where: ['Ver en el mapa', 'See on map', 'Bekijk op de kaart'], cal: ['Añadir al calendario', 'Add to calendar', 'Toevoegen aan agenda'], share: ['Compartir', 'Share', 'Delen'], copied: ['Enlace copiado', 'Link copied', 'Link gekopieerd'],
+  efull: ['La lista está completa. Todavía puedes comprar entrada.', 'The list is full. You can still buy a ticket.', 'De lijst is vol. Je kunt nog wel een ticket kopen.'], efull2: ['No queda sitio para tantas personas.', 'There is no room for that many people.', 'Er is geen plek voor zoveel mensen.'], eclosed: ['La lista de esta fiesta está cerrada.', 'The list for this party is closed.', 'De lijst voor dit feest is gesloten.'], over: ['Esta fiesta ya ha pasado.', 'This party is over.', 'Dit feest is al geweest.'],
+  edata: ['Revisa el nombre y el número de WhatsApp.', 'Check your name and WhatsApp number.', 'Controleer je naam en WhatsApp-nummer.'], enet: ['No se ha podido guardar. Mira tu internet y prueba otra vez.', 'Could not save. Check your connection and try again.', 'Opslaan is niet gelukt. Check je internet en probeer het opnieuw.'],
+  ask: ['Pide tu sitio. Cuando te lo aprobemos, tu código para la puerta sale aquí.', 'Request your spot. Once we approve it, your door code shows up here.', 'Vraag je plek aan. Zodra we je goedkeuren, verschijnt je code voor de deur hier.'], asend: ['Pedir sitio', 'Request a spot', 'Plek aanvragen'],
+  wait: ['Solicitud enviada', 'Request sent', 'Aanvraag verstuurd'], wait2: ['Estamos revisando la lista. Tu código sale en esta página en cuanto te aprobemos.', 'We are going through the list. Your code shows up on this page as soon as you are approved.', 'We lopen de lijst door. Je code verschijnt op deze pagina zodra je bent goedgekeurd.'],
+  no: ['Esta vez no hay sitio en la lista', 'No room on the list this time', 'Deze keer is er geen plek op de lijst'], no2: ['Todavía puedes comprar entrada.', 'You can still buy a ticket.', 'Je kunt nog wel een ticket kopen.'],
+  erep: ['Ese contacto ya está apuntado. Si has perdido tu código, escríbenos y te lo mandamos.', 'That contact is already signed up. If you lost your code, message us and we will send it.', 'Dit nummer staat al op de lijst. Code kwijt? Stuur ons een bericht.'], badlink: ['Ese enlace ya no vale', 'That link no longer works', 'Deze link werkt niet meer'],
+  get: ['Descargar la app', 'Get the app', 'App downloaden'], org: ['Panel privado', 'Private panel', 'Privépaneel'], off: ['Sin internet. Ves lo último que se guardó.', 'You are offline. Showing the last saved version.', 'Geen internet. Je ziet de laatst opgeslagen versie.'],
+  app1: ['Tus fiestas y tu código, siempre en el móvil', 'Your parties and your code, always on your phone', 'Je feesten en je code, altijd op je telefoon'], app2: ['Se abre aunque no haya internet, para enseñar tu código en la puerta.', 'It opens without internet, so you can always show your code at the door.', 'Werkt ook zonder internet, zodat je je code altijd bij de deur kunt laten zien.'],
+  apk: ['Descargar para Android', 'Download for Android', 'Downloaden voor Android'], apk2: ['Abre el archivo descargado y acepta instalarlo. Android lo pregunta porque no viene de Google Play.', 'Open the downloaded file and accept the install. Android asks because it does not come from Google Play.', 'Open het gedownloade bestand en sta de installatie toe. Android vraagt dit omdat het niet uit Google Play komt.'],
+  ios: ['En iPhone', 'On iPhone', 'Op iPhone'], ios2: ['Abre esta página en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Después pide sitio desde la app, para que tu código se quede ahí.', 'Open this page in Safari, tap Share, then “Add to Home Screen”. Then request your spot from the app, so your code stays there.', 'Open deze pagina in Safari, tik op Delen en dan op “Zet op beginscherm”. Vraag daarna je plek aan vanuit de app, zodat je code daar blijft.'],
+  load: ['No se han podido cargar las fiestas', 'Could not load the parties', 'De feesten konden niet worden geladen'], retry: ['Probar otra vez', 'Try again', 'Opnieuw proberen'], nf: ['Esta fiesta no existe', 'This party does not exist', 'Dit feest bestaat niet'], back: ['Ver todas las fiestas', 'See all parties', 'Alle feesten bekijken'],
+  use: ['Tu contacto solo se usa para la lista de esta fiesta.', 'Your contact is only used for this guest list.', 'Je contactgegevens worden alleen voor deze gastenlijst gebruikt.'], less: ['Menos', 'Fewer', 'Minder'], more: ['Más', 'More', 'Meer']
 };
-const t = k => TX[k][ES ? 0 : 1];
+const t = k => TX[k][LG] || TX[k][1];
 const APP = window.Android || null, INST = !!APP || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const $ = (s, r = document) => r.querySelector(s), view = $('#view');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -82,7 +82,20 @@ document.addEventListener('click', ev => { const a = ev.target.closest('a[data-g
 addEventListener('popstate', () => route());
 /* píxel de Meta (dale reggaetonb): solo visitantes, nunca el organizador */
 const px = (ev, d) => { try { if (window.fbq && !KEY) fbq('track', ev, d); } catch {} };
-document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[target="_blank"]'); if (a && /^https:/.test(a.href) && a.textContent === t('tickets')) px('InitiateCheckout', { content_name: new URLSearchParams(location.search).get('e') || '' }); });
+/* compra dentro de la web: Fourvenues y RA tienen version para incrustar; el resto abre pestaña */
+function embed(u) {
+  let m = u.match(/^https:\/\/(?:www\.)?fourvenues\.com\/(?:[a-z]{2}\/)?(?!iframe\/)([\w-]+)\/([\w-]+)\/?(?:[?#].*)?$/i); if (m) return `https://www.fourvenues.com/iframe/${m[1]}/${m[2]}`;
+  m = u.match(/^https:\/\/(?:[a-z]{2,3}\.)?ra\.co\/events\/(\d+)/i); if (m) return `https://ra.co/widget/event/${m[1]}`;
+  return '';
+}
+document.addEventListener('click', ev => {
+  const a = ev.target.closest && ev.target.closest('a[target="_blank"]'); if (!a || !/^https:/.test(a.href) || a.textContent !== t('tickets')) return;
+  px('InitiateCheckout', { content_name: new URLSearchParams(location.search).get('e') || '' });
+  const src = a.hasAttribute('data-buy') && embed(a.href); if (!src) return;
+  ev.preventDefault();
+  const d = dlg(`<div class="buyhd"><h2>${t('tickets')}</h2><button type="button" class="buyx" data-x aria-label="${t('tclose')}">✕</button></div><iframe class="buyf" src="${esc(src)}" title="${t('tickets')}" allow="payment *; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe><a class="buyout" href="${esc(a.href)}" target="_blank" rel="noopener">${t('tnew')}</a>`);
+  d.classList.add('buy');
+});
 function route() {
   const q = new URLSearchParams(location.search), id = ++run; px('PageView'); if (q.get('e')) px('ViewContent', { content_name: q.get('e') }); view.className = ''; tint(null); $('#newBtn').hidden = $('#okBtn').hidden = !KEY; $('#okBtn').removeAttribute('aria-current');
   document.querySelectorAll('dialog').forEach(d => d.remove());
@@ -90,13 +103,16 @@ function route() {
   if (q.get('p') === 'entrar') return enter(id);
   if (q.get('p') === 'lista' && KEY) return approvals(id);
   if (q.get('m') && KEY) return q.get('m') === 'new' ? edit(null) : manage(q.get('m'), id);
+  if (q.get('e') && /^[A-Za-z0-9]{10}$/.test(q.get('r') || '')) { const m = mem.get('ev_ref') || {}; m[q.get('e')] = q.get('r'); mem.set('ev_ref', m); }
   if (q.get('e')) return party(q.get('e'), id);
   home(id);
 }
 /* pie: bajar la app y entrar o salir de la zona del organizador */
 function foot() {
   $('#foot').innerHTML = (INST ? '' : `<a data-go href="?p=app">${t('get')}</a>`) + (KEY ? '<button>Salir de mi zona</button>' : `<a data-go href="?p=entrar">${t('org')}</a>`);
-  const b = $('#foot button'); if (b) b.onclick = () => ask('¿Salir de tu zona?', 'En este móvil dejas de ver la lista y de aprobar. Para volver a entrar necesitas el código del panel.', 'Salir', async () => { mem.set('ev_key', KEY = null); MIAS = null; setTimeout(() => go('./', true)); }, 'btn');
+  $('#foot').insertAdjacentHTML('afterbegin', `<span class="langs">${['ES', 'EN', 'NL'].map((x, i) => `<button data-lg="${x.toLowerCase()}"${i === LG ? ' aria-current="true"' : ''}>${x}</button>`).join('')}</span>`);
+  $('#foot .langs').onclick = ev => { const l = ev.target.dataset && ev.target.dataset.lg; if (!l) return; localStorage.setItem('lang', l); const q = new URLSearchParams(location.search); q.delete('lang'); location.search = q.toString() || ''; if (!q.toString()) location.reload(); };
+  const b = $('#foot button:not([data-lg])'); if (b) b.onclick = () => ask('¿Salir de tu zona?', 'En este móvil dejas de ver la lista y de aprobar. Para volver a entrar necesitas el código del panel.', 'Salir', async () => { mem.set('ev_key', KEY = null); MIAS = null; setTimeout(() => go('./', true)); }, 'btn');
 }
 function getApp() {
   title(t('get')); view.innerHTML = `<div class="getapp"><img src="icon-192.png" alt="" width="96" height="96"><h1>${t('app1')}</h1><p>${t('app2')}</p><a class="btn" href="app/eventos.apk" download>${t('apk')}</a><p class="hint">${t('apk2')}</p><h2 class="sec">${t('ios')}</h2><p>${t('ios2')}</p></div>`;
@@ -224,8 +240,14 @@ function card(e, mi) {
   return c.toDataURL('image/png');
 }
 const ppl = n => n + ' ' + (n === 1 ? t('person') : t('persons'));
+/* trae amigos: con su enlace, si se apuntan los que hacen falta, entra gratis */
+function pals(mi) {
+  if (!mi.inv) return ''; const need = mi.need || 3, fr = Math.min(mi.fr || 0, need), ok = fr >= need;
+  return `<div class="pals${ok ? ' won' : ''}"><b>${ok ? t('palsok') : t('pals').replace('{n}', need)}</b><div class="pbar">${Array.from({ length: need }, (_, i) => `<i${i < fr ? ' class="on"' : ''}></i>`).join('')}</div><p>${t('palsn').replace('{a}', fr).replace('{n}', need)}</p>${ok ? '' : `<button class="btn full" data-inv>${t('palsb')}</button>`}</div>`;
+}
+async function invite(e, mi) { const u = link(e) + '&r=' + mi.inv, m = t('palsm').replace('{t}', e.title); if (APP) return APP.share(m + '\n' + u); if (navigator.share) { try { await navigator.share({ title: e.title, text: m, url: u }); } catch {} return; } copy(u); }
 function reg(e, again, fresh) {
-  const box = $('#reg'), all = mem.get('ev_t') || {}, mi = all[e.slug], buy = /^https:\/\//.test(e.tickets) ? `<a class="btn ghost full" style="margin-top:10px" href="${esc(e.tickets)}" target="_blank" rel="noopener">${t('tickets')}</a>` : '';
+  const box = $('#reg'), all = mem.get('ev_t') || {}, mi = all[e.slug], buy = /^https:\/\//.test(e.tickets) ? `<a class="btn ghost full" style="margin-top:10px" href="${esc(e.tickets)}" target="_blank" rel="noopener" data-buy>${t('tickets')}</a>` : '';
   if (!alive(e)) { box.innerHTML = `<p>${t('over')}</p>`; return; }
   if (mi && mi.state && !again) {
     const no = mi.state === 'no';
@@ -233,8 +255,8 @@ function reg(e, again, fresh) {
     const b = $('.links button', box); if (b) b.onclick = () => reg(e, true); return;
   }
   if (mi && !again) {
-    box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div><a class="btn full" style="margin-top:14px" download="QR ${esc(e.title)} - ${esc(mi.name)}.png" href="${card(e, mi)}">${t('dl')}</a><div class="links">${mi.contact ? `<button data-a="ed">${t('change')}</button>` : ''}<button data-a="new">${t('other')}</button></div>${buy}`;
-    box.querySelectorAll('.links button').forEach(b => b.onclick = () => reg(e, true, b.dataset.a === 'new')); return;
+    box.innerHTML = `<div class="ticket"><img src="${qr('DR-' + mi.code)}" alt="QR"><div><b>${esc(mi.name)}</b><p>${ppl(mi.people)}</p><p class="hint">${t('show')}. ${t('cap')}</p></div></div><a class="btn full" style="margin-top:14px" download="QR ${esc(e.title)} - ${esc(mi.name)}.png" href="${card(e, mi)}">${t('dl')}</a><div class="links">${mi.contact ? `<button data-a="ed">${t('change')}</button>` : ''}<button data-a="new">${t('other')}</button></div>${pals(mi)}${buy}`;
+    box.querySelectorAll('.links button').forEach(b => b.onclick = () => reg(e, true, b.dataset.a === 'new')); const iv = $('[data-inv]', box); if (iv) iv.onclick = () => invite(e, mi); return;
   }
   if (e.state !== 'publicada') { box.innerHTML = `<p>${t('eclosed')}</p>${buy}`; return; }
   if (e.full && !mi) { box.innerHTML = `<p>${t('efull')}</p>${buy}`; return; }
@@ -243,7 +265,7 @@ function reg(e, again, fresh) {
   const f = $('form', box), out = $('output', f), err = $('.err', f), [a, b] = f.querySelectorAll('.step button'), set = v => { n = Math.max(1, Math.min(20, v)); out.textContent = n; };
   a.onclick = () => set(n - 1); b.onclick = () => set(n + 1);
   f.onsubmit = async ev => {
-    ev.preventDefault(); const go = $('.btn', f), o = { event: e.key, name: f.elements.name.value.trim(), contact: ed ? f.elements.contact.value.trim() : telVal(f), people: n, web: f.elements.web.value, code: ed ? mi.code : '' };
+    ev.preventDefault(); const go = $('.btn', f), o = { event: e.key, name: f.elements.name.value.trim(), contact: ed ? f.elements.contact.value.trim() : telVal(f), people: n, web: f.elements.web.value, code: ed ? mi.code : '', ref: ed ? '' : (mem.get('ev_ref') || {})[e.slug] || '' };
     const bad = m => { err.textContent = m; err.hidden = false; go.disabled = false; go.textContent = label; };
     if (!o.name || (ed ? o.contact.replace(/\W/g, '').length < 3 : o.contact.replace(/\D/g, '').length < 8)) return bad(t('edata'));
     go.disabled = true; go.textContent = t('sending'); err.hidden = true;
@@ -251,7 +273,7 @@ function reg(e, again, fresh) {
       const r = await api(o);
       if (!r.ok) return bad({ completa: t('efull2'), cerrada: t('eclosed'), datos: t('edata'), repetido: t('erep') }[r.error] || t('enet'));
       if (!r.code && !r.ref) return bad(t('enet'));
-      const s = mem.get('ev_t') || {}; s[e.slug] = { code: r.code || r.ref, name: o.name, contact: o.contact, people: n, state: r.pending ? 'espera' : '' }; mem.set('ev_t', s); mem.set('ev_me', { name: o.name, contact: o.contact }); if (!ed) px('Lead', { content_name: e.slug, num_items: n });
+      const s = mem.get('ev_t') || {}; s[e.slug] = { code: r.code || r.ref, name: o.name, contact: o.contact, people: n, state: r.pending ? 'espera' : '', inv: r.invite || '', fr: 0, need: r.need || 3 }; mem.set('ev_t', s); mem.set('ev_me', { name: o.name, contact: o.contact }); if (!ed) px('Lead', { content_name: e.slug, num_items: n });
       if ($('#reg') === box) { reg(e, false); box.scrollIntoView({ block: 'nearest' }); follow(e); }
     } catch { bad(t('enet')); }
   };
@@ -264,7 +286,7 @@ async function follow(e) {
   try {
     const r = await api({ pub: 'ticket', code: mi.code }), s = mem.get('ev_t') || {}, x = s[e.slug]; if (!x || x.code !== mi.code) return;
     const was = JSON.stringify(x);
-    if (r.ok) Object.assign(x, { name: r.name, people: r.people, state: r.state === 'si' ? '' : r.state }); else if (r.error === 'no esta') delete s[e.slug]; else return;
+    if (r.ok) Object.assign(x, { name: r.name, people: r.people, state: r.state === 'si' ? '' : r.state }, r.ref ? { inv: r.ref, fr: r.friends || 0, need: r.need || 3 } : {}); else if (r.error === 'no esta') delete s[e.slug]; else return;
     if (JSON.stringify(s[e.slug]) !== was) { mem.set('ev_t', s); if (id === run && !$('#reg form')) reg(e, false); }
   } catch {}
   if (id === run && ((mem.get('ev_t') || {})[e.slug] || {}).state === 'espera') follow.h = setTimeout(function again() { document.hidden ? follow.h = setTimeout(again, 5000) : id === run && follow(e); }, 30000);
@@ -411,7 +433,7 @@ function edit(e) {
   if (e) $('#del').onclick = () => ask(`¿Borrar «${e.title}»?`, 'No se puede deshacer.', 'Borrar', async () => { const r = await mine({ do: 'deleteEvent', slug: e.slug }); if (!r.ok) throw r.error === 'con gente' ? 'Tiene gente apuntada. Ponla como oculta en vez de borrarla.' : 'No se ha podido borrar.'; EVS = null; go('./', true); toast('Fiesta borrada'); });
 }
 
-document.documentElement.lang = ES ? 'es' : 'en'; document.querySelectorAll('[data-t]').forEach(n => n.textContent = t(n.dataset.t));
+document.documentElement.lang = LANG; document.querySelectorAll('[data-t]').forEach(n => n.textContent = t(n.dataset.t));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 addEventListener('offline', () => toast(t('off')));
 const clock = () => $('#clock').textContent = now().slice(11) + ' Amsterdam'; clock(); setInterval(clock, 20000);
