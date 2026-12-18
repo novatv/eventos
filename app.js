@@ -152,7 +152,7 @@ function chips(e) {
   const mi = (mem.get('ev_t') || {})[e.slug];
   if (KEY && e.wait) c.push(`<span class="chip warn">${e.wait} por aprobar</span>`);
   if (mi && !mi.state) c.push(`<span class="chip on">${t('in')}</span>`); else if (mi && mi.state === 'espera') c.push(`<span class="chip warn">${t('wait')}</span>`);
-  else if (alive(e) && e.state !== 'oculta') c.push(e.state === 'cerrada' ? `<span class="chip off">${t('closed')}</span>` : e.full ? `<span class="chip off">${t('full')}</span>` : `<span class="chip">${t('open')}</span>`);
+  else if (alive(e) && e.state !== 'oculta') c.push(e.state === 'cerrada' ? `<span class="chip off">${t('closed')}</span>` : e.full ? `<span class="chip off">${t('full')}</span>` : `<span class="chip live">${t('open')}</span>`);
   if (KEY || e.going >= VAN_MIN) c.push(`<span class="chip">${e.going}${KEY && e.cap ? ' de ' + esc(e.cap) : ''} ${t('going')}</span>`);
   return c.join('');
 }
