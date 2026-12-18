@@ -449,6 +449,8 @@ if (tk) { history.replaceState(null, '', location.pathname); $('#newBtn').hidden
 
 /* ---- Top Reggaeton DJ: ranking con votos (uno al día por móvil) y propuestas del público ---- */
 const DEV = mem.get('ev_dev') || (() => { const v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); mem.set('ev_dev', v); return v; })();
+const FLAGS = { 'casanova': '🇻🇪', 'caribbean jay': '🇻🇪', 'diego alviarez': '🇻🇪', 'guiz': '🇧🇷' };
+const flag = n => { const f = FLAGS[String(n).trim().toLowerCase()]; return f ? ` <span class="flag" aria-hidden="true">${f}</span>` : ''; };
 async function topdj(id) {
   title(t('toph')); document.querySelectorAll('.nav nav a').forEach(a => a.toggleAttribute('aria-current', a.id === 'topNav'));
   view.className = 'wide'; view.innerHTML = '<div class="skel"></div>';
@@ -460,7 +462,7 @@ async function topdj(id) {
     ${mio ? `<p class="topya">${esc(t('voted').replace('{d}', mio))}</p>` : ''}
     <ol class="rank">${djs.map((x, i) => `<li class="${i < 3 ? 'p' + (i + 1) : ''}${x.name === mio ? ' mine' : ''}"><span class="pos">${i + 1}</span>
       ${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="ini">${esc(x.name.trim()[0] || '?')}</span>`}
-      <div class="who"><b>${esc(x.name)}</b>${x.ig ? `<a href="https://instagram.com/${encodeURIComponent(x.ig)}" target="_blank" rel="noopener">@${esc(x.ig)}</a>` : ''}<i style="width:${Math.round(x.votes / max * 100)}%"></i></div>
+      <div class="who"><b>${esc(x.name)}${flag(x.name)}</b>${x.ig ? `<a href="https://instagram.com/${encodeURIComponent(x.ig)}" target="_blank" rel="noopener">@${esc(x.ig)}</a>` : ''}<i style="width:${Math.round(x.votes / max * 100)}%"></i></div>
       <span class="n">${x.votes}<small>${t('votes')}</small></span>
       ${mio ? '' : `<button class="btn vbtn" data-v="${esc(x.name)}">${t('vote')}</button>`}</li>`).join('') || `<li class="none">${t('nodj')}</li>`}</ol>
     <form class="sug"><h2>${t('sugh')}</h2><div class="row"><input name="n" maxlength="40" required placeholder="${esc(t('sugn'))}" aria-label="${esc(t('sugn'))}"><input name="i" maxlength="40" placeholder="${esc(t('sugi'))}" aria-label="${esc(t('sugi'))}"><button class="btn ghost">${t('sugb')}</button></div></form></section>`;
