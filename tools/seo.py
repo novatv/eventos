@@ -92,6 +92,8 @@ def pagina(e):
 def main():
     evs = sorted(eventos(), key=lambda e: e['start'])
     hoy = datetime.datetime.now(AMS).strftime('%Y-%m-%dT%H:%M')
+    # copia de la lista para la primera visita: la web la pinta al instante mientras responde la hoja
+    (RAIZ / 'eventos.json').write_text(json.dumps(evs, ensure_ascii=False))
     base = RAIZ / 'fiesta'; base.mkdir(exist_ok=True)
     vivos = set()
     for e in evs:

@@ -73,7 +73,9 @@ function cover(img, e) {
   if (!e.cover) { img.removeAttribute('src'); return; }
   if (e.cover[0] !== 'v') { img.src = e.cover; return; }
   const k = e.slug + e.cover;
-  (pics[k] = pics[k] || saved(k, () => api({ pub: 'cover', slug: e.slug }).then(r => r.ok && /^data:image\/jpeg;base64,/.test(r.data) ? r.data : Promise.reject()))).then(d => img.src = d).catch(() => { delete pics[k]; });
+  /* primero el archivo que ya esta en la web (rapido); si aun no existe, se pide a la hoja */
+  img.onerror = () => { img.onerror = null; (pics[k] = pics[k] || saved(k, () => api({ pub: 'cover', slug: e.slug }).then(r => r.ok && /^data:image\/jpeg;base64,/.test(r.data) ? r.data : Promise.reject()))).then(d => img.src = d).catch(() => { delete pics[k]; }); };
+  img.src = `covers/${e.slug}-${e.cover}.jpg`;
 }
 function paintCovers(list) { view.querySelectorAll('img[data-c]').forEach(i => { const e = list.find(x => x.slug === i.dataset.c); if (e) cover(i, e); }); }
 /* la lista gratis cierra el mismo día de la fiesta a las 19:00 (hora de Ámsterdam) */
@@ -164,6 +166,9 @@ async function enter(id) {
 /* boton atras de Android: cierra lo abierto, vuelve, o sale de la app */
 window.goBack = () => { const d = $('dialog'); if (d) { d.close(); return true; } if (!location.search) return false; history.state === 'in' ? history.back() : go('./', true); return true; };
 
+/* primera visita: una copia de la lista guardada en la propia web sale al instante, mientras responde la hoja */
+let SNAP = null;
+const snap = () => SNAP = SNAP || fetch('eventos.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(l => Array.isArray(l) ? l : Promise.reject());
 async function load(force) {
   if (EVS && !force) return EVS;
   const r = await api({ pub: 'events' }); if (!r.ok) throw Error(r.error);
@@ -179,7 +184,8 @@ async function home(id) {
   title(''); $('.nav nav a').setAttribute('aria-current', 'page');
   const first = KEY ? MIAS && MIAS.events : EVS || mem.get('ev_c');
   first ? drawHome(first) : view.innerHTML = `<div class="head"><h1>${t('events')}</h1></div><div class="skel"></div>`;
-  try { const l = KEY ? (await loadMine()).events : await load(true); if (id === run) drawHome(l); }
+  let got = false; if (!first && !KEY) snap().then(l => { if (id === run && !got) drawHome(l); }).catch(() => {});
+  try { const l = KEY ? (await loadMine()).events : await load(true); got = true; if (id === run) drawHome(l); }
   catch (e) { if (id !== run) return; if (!KEY && e.message === 'llave') return route(); if (!first) fail(t('load'), route); }
 }
 function chips(e) {
@@ -202,10 +208,11 @@ function drawHome(list) {
 /* ---- pagina de una fiesta ---- */
 async function party(slug, id) {
   $('.nav nav a').removeAttribute('aria-current'); view.className = 'wide';
-  const c = (EVS || mem.get('ev_c') || []).find(e => e.slug === slug); let shown = !!c;
+  let c = (EVS || mem.get('ev_c') || []).find(e => e.slug === slug), shown = !!c, got = false;
   c ? drawParty(c) : view.innerHTML = '<div class="skel" style="height:420px"></div>';
+  if (!c) snap().then(l => { const e = l.find(x => x.slug === slug); if (e && id === run && !got && !shown) { c = e; shown = true; drawParty(e); } }).catch(() => {});
   try {
-    const l = await load(true); if (id !== run) return; const e = l.find(x => x.slug === slug);
+    const l = await load(true); got = true; if (id !== run) return; const e = l.find(x => x.slug === slug);
     if (!e) { tint(null); view.innerHTML = `<div class="empty"><b>${t('nf')}</b><a class="btn ghost" data-go href="./" style="margin-top:14px">${t('back')}</a></div>`; }
     else if (!shown || JSON.stringify(e) !== JSON.stringify(c) && !view.contains(document.activeElement.closest?.('form'))) drawParty(e);
   } catch { if (id === run && !shown) fail(t('load'), route); }
