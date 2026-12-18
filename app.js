@@ -81,7 +81,9 @@ function paintCovers(list) { view.querySelectorAll('img[data-c]').forEach(i => {
 /* la lista gratis cierra el mismo día de la fiesta a las 19:00 (hora de Ámsterdam) */
 const CIERRE = '19:00';
 const amsNow = () => new Date().toLocaleString('sv', { timeZone: 'Europe/Amsterdam' }).replace(' ', 'T').slice(0, 16);
-const shut = e => e.state === 'cerrada' || amsNow() >= String(e.start).slice(0, 10) + 'T' + CIERRE;
+/* excepciones por día de fiesta: 18-12-2026 hasta las 22:00 */
+const CIERRES = { '2026-12-18': '22:00' };
+const shut = e => e.state === 'cerrada' || amsNow() >= String(e.start).slice(0, 10) + 'T' + (CIERRES[String(e.start).slice(0, 10)] || CIERRE);
 function tint(e) { document.body.classList.toggle('tinted', !!e); if (e) document.body.style.setProperty('--tint', /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : '#4a3a6a'); }
 function title(s) { document.title = [s, MARCA].filter(Boolean).join(' · ') ; }
 
