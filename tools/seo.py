@@ -81,7 +81,9 @@ def pagina(e):
 <p>{e_(e['place'])}, {e_(e.get('address'))}</p>
 {f"<p>DJs: {e_(e['djs'])}</p>" if e.get('djs') else ''}
 <p>{e_(e.get('text'))}</p>
-<p>Fiesta de reggaeton y perreo en Ámsterdam. Reggaeton party in Amsterdam. Reggaetonfeest in Amsterdam.</p>
+<p>Fiesta de reggaeton y perreo en Ámsterdam: {e_(e['title'])} en {e_(e['place'])}. Lista de invitados gratis y entradas.</p>
+<p lang="en">Reggaeton party in Amsterdam: {e_(e['title'])} at {e_(e['place'])}, {d0:%d-%m-%Y} from {d0:%H:%M} to {d1:%H:%M}. Free guest list and tickets.</p>
+<p lang="nl">Reggaetonfeest in Amsterdam: {e_(e['title'])} in {e_(e['place'])}, {d0:%d-%m-%Y} van {d0:%H:%M} tot {d1:%H:%M}. Gratis gastenlijst en tickets.</p>
 <a class="btn full" style="margin-top:18px" href="/?e={e_(e['slug'])}">Apúntate gratis a la lista · Free guest list · Gratis op de lijst</a>
 {buy}
 <p style="margin-top:28px"><a href="/">Todas las fiestas de reggaeton en Ámsterdam</a></p>
@@ -106,7 +108,14 @@ def main():
     (RAIZ / 'robots.txt').write_text(f"User-agent: *\nAllow: /\nDisallow: /panel/\nDisallow: /puerta/\n\nSitemap: {SITIO}sitemap.xml\n")
     # bloque fijo de la portada: lo lee Google aunque no ejecute JavaScript
     lista = ''.join(f'<li><a href="/fiesta/{e_(e["slug"])}/">{e_(e["title"])}</a> — {e_(fecha(e["start"]))}, {e_(e["place"])}</li>' for e in prox) or '<li>Pronto, nuevas fiestas.</li>'
-    bloque = f'<!--seo--><section class="seo"><h2>Fiestas de reggaeton en Ámsterdam</h2><p>Reggaeton, perreo y clásicos en Ámsterdam. Lista de invitados gratis y entradas. Reggaeton parties in Amsterdam · Reggaetonfeesten in Amsterdam.</p><ul>{lista}</ul></section><!--/seo-->'
+    bloque = (f'<!--seo--><section class="seo"><h1>Fiestas de reggaeton y perreo en Ámsterdam</h1>'
+              '<p>Fiesta y Perreo reúne las fiestas de reggaeton de Ámsterdam: clásicos y old school, perreo, dembow y lo nuevo, '
+              'en salas como Club Royal (Rembrandtplein) y Basement Amsterdam. Apúntate gratis a la lista de invitados o compra tu entrada.</p>'
+              f'<h2>Próximas fiestas</h2><ul>{lista}</ul>'
+              '<h2 lang="en">Reggaeton parties in Amsterdam</h2><p lang="en">The best reggaeton and Latin parties in Amsterdam: old school classics, perreo and new hits. '
+              'Free guest list and tickets for every party.</p>'
+              '<h2 lang="nl">Reggaetonfeesten in Amsterdam</h2><p lang="nl">De beste reggaeton- en Latin feesten in Amsterdam: oude klassiekers, perreo en nieuwe hits. '
+              'Gratis gastenlijst en tickets voor elk feest.</p></section><!--/seo-->')
     idx = RAIZ / 'index.html'; s = idx.read_text()
     s = re.sub(r'<!--seo-->.*?<!--/seo-->', bloque, s, flags=re.S) if '<!--seo-->' in s else s.replace('<div class="toast"', bloque + '\n<div class="toast"', 1)
     idx.write_text(s)

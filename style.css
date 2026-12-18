@@ -230,7 +230,7 @@ dialog.buy:not([open]){display:none}
 .buyout{display:block;text-align:center;font-size:13px;opacity:.7;margin-top:10px;color:var(--text)}
 .pals{margin-top:16px;padding:14px;border:1px solid var(--line2);border-radius:14px}.pals p{font-size:14px;opacity:.8;margin:6px 0 12px}.pbar{display:flex;gap:6px;margin-top:10px}.pbar i{flex:1;height:8px;border-radius:4px;background:var(--line2)}.pbar i.on{background:var(--acc,#ff7a00)}.pals.won{border-color:#2ecc71}.pals.won .pbar i{background:#2ecc71}
 .langs{display:inline-flex;gap:4px;margin-right:12px}.langs button{background:none;border:1px solid var(--line2);color:inherit;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;opacity:.6}.langs button[aria-current]{opacity:1;border-color:var(--acc)}
-.seo{max-width:960px;margin:24px auto 0;padding:0 16px 24px;font-size:13px;opacity:.55}.seo h2{font-size:15px;margin-bottom:6px}.seo ul{margin:8px 0 0 18px}.seo a{color:inherit}
+.seo{max-width:960px;margin:24px auto 0;padding:0 16px 24px;font-size:13px;opacity:.55}.seo h1,.seo h2{font-size:15px;margin:12px 0 6px}.seo ul{margin:8px 0 0 18px}.seo a{color:inherit}
 
 /* ---- Top DJ (18-12-2026) ---- */
 .nav nav{display:flex;align-items:center;gap:18px}.nav nav a.topnav{font-family:Archivo,sans-serif;font-weight:800;font-size:14px;letter-spacing:.02em;text-transform:uppercase;color:var(--text);padding:6px 12px;border-radius:999px;background:#ff5a1f22;border:1px solid #ff5a1f66}.nav nav a.topnav[aria-current]{background:#ff5a1f;color:#111}
