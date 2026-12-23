@@ -121,7 +121,7 @@ function route() {
 }
 /* pie: bajar la app y entrar o salir de la zona del organizador */
 function foot() {
-  $('#foot').innerHTML = (INST ? '' : `<a data-go href="?p=app">${t('get')}</a>`) + (KEY ? '<button>Salir de mi zona</button>' : `<a data-go href="?p=entrar">${t('org')}</a>`);
+  $('#foot').innerHTML = `<a class="btn full wa" href="https://chat.whatsapp.com/CeBXGHOu4F15SiiAKyHtzg" target="_blank" rel="noopener">${['Únete a la comunidad de Ámsterdam en WhatsApp', 'Join the Amsterdam community on WhatsApp', 'Sluit je aan bij de Amsterdam-community op WhatsApp'][LG]}</a>` + (INST ? '' : `<a data-go href="?p=app">${t('get')}</a>`) + (KEY ? '<button>Salir de mi zona</button>' : `<a data-go href="?p=entrar">${t('org')}</a>`);
   $('#foot').insertAdjacentHTML('afterbegin', `<span class="langs">${['ES', 'EN', 'NL'].map((x, i) => `<button data-lg="${x.toLowerCase()}"${i === LG ? ' aria-current="true"' : ''}>${x}</button>`).join('')}</span>`);
   $('#foot .langs').onclick = ev => { const l = ev.target.dataset && ev.target.dataset.lg; if (!l) return; localStorage.setItem('lang', l); const q = new URLSearchParams(location.search); q.delete('lang'); location.search = q.toString() || ''; if (!q.toString()) location.reload(); };
   const b = $('#foot button:not([data-lg])'); if (b) b.onclick = () => ask('¿Salir de tu zona?', 'En este móvil dejas de ver la lista y de aprobar. Para volver a entrar necesitas el código del panel.', 'Salir', async () => { mem.set('ev_key', KEY = null); MIAS = null; setTimeout(() => go('./', true)); }, 'btn');

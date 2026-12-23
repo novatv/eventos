@@ -166,6 +166,7 @@ dialog h2{font-size:20px;margin-bottom:14px}
 .foot{display:flex;gap:20px;flex-wrap:wrap;max-width:820px;margin:0 auto;padding:18px 20px calc(34px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .foot a,.foot button{background:none;border:0;padding:6px 0;color:var(--mute);font-size:15px;text-decoration:none}
 .foot a:hover,.foot button:hover{color:var(--text)}
+.foot a.wa,.foot a.wa:hover{background:#25d366;color:#06210f;padding:0 18px;font-weight:700;text-align:center}
 .getapp{max-width:460px;margin:20px auto 0}
 .getapp img{border-radius:22px;margin-bottom:18px;border:1px solid var(--line)}
 .getapp h1{margin-bottom:8px}.getapp p{color:var(--soft)}.getapp .btn{margin-top:18px;width:100%}.getapp .hint{color:var(--mute);margin-top:10px}.getapp .err{color:#ff9a91}
